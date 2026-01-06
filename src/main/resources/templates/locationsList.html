@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Locations</title>
+</head>
+<body>
+
+<h1>Locations</h1>
+
+<p>
+    <a th:href="@{/locations/new}">+ Add new location</a>
+</p>
+
+<table border="1" cellpadding="8" cellspacing="0">
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Town</th>
+        <th>Country</th>
+        <th>Continent</th>
+        <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="l : ${locations}">
+        <td th:text="${l.id}">1</td>
+        <td th:text="${l.town}">Podgorica</td>
+        <td th:text="${l.country}">Montenegro</td>
+        <td th:text="${l.continent}">Europe</td>
+        <td>
+            <a th:href="@{/locations/{id}/edit(id=${l.id})}">Edit</a>
+
+            <form th:action="@{/locations/{id}/delete(id=${l.id})}" method="post" style="display:inline;">
+                <button type="submit" onclick="return confirm('Delete this location?');">Delete</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>

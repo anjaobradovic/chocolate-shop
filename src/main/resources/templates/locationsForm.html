@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Location form</title>
+</head>
+<body>
+
+<h1 th:text="${location.id == null ? 'Create Location' : 'Edit Location'}">Location</h1>
+
+<form th:object="${location}"
+      method="post"
+      th:action="${location.id == null} ? @{/locations} : @{/locations/{id}(id=${location.id})}">
+
+    <div>
+        <label>Town:</label>
+        <input type="text" th:field="*{town}" required/>
+    </div>
+
+    <div>
+        <label>Country:</label>
+        <input type="text" th:field="*{country}" required/>
+    </div>
+
+    <div>
+        <label>Continent:</label>
+        <input type="text" th:field="*{continent}" required/>
+    </div>
+
+    <br/>
+    <button type="submit">Save</button>
+    <a th:href="@{/locations}">Cancel</a>
+
+</form>
+
+</body>
+</html>
