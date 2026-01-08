@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Factory form</title>
+</head>
+<body>
+
+<h1 th:text="${factory.id == null ? 'Add new factory' : 'Edit factory'}">Factory form</h1>
+
+<!-- CREATE form -->
+<form th:if="${factory.id == null}"
+      th:object="${factory}"
+      th:action="@{/factory}"
+      method="post">
+
+    <p>
+        <label for="name">Name:</label><br>
+        <input id="name" type="text" th:field="*{name}" required>
+    </p>
+
+    <p>
+        <label for="tin">TIN:</label><br>
+        <input id="tin" type="number" th:field="*{tin}" required>
+    </p>
+
+    <p>
+        <label for="image">Image:</label><br>
+        <input id="image" type="text" th:field="*{image}">
+    </p>
+
+    <p>
+        <label for="locationId">Location:</label><br>
+        <select id="locationId" name="locationId" required>
+            <option value="">-- select location --</option>
+            <option th:each="l : ${locations}"
+                    th:value="${l.id}"
+                    th:text="${l.town + ', ' + l.country}">
+                Podgorica, Montenegro
+            </option>
+        </select>
+    </p>
+
+    <p>
+        <button type="submit">Save</button>
+        <a th:href="@{/factory}">Cancel</a>
+    </p>
+</form>
+
+<!-- EDIT form -->
+<form th:if="${factory.id != null}"
+      th:object="${factory}"
+      th:action="@{/factory/{id}(id=${factory.id})}"
+      method="post">
+
+    <p>
+        <label for="name2">Name:</label><br>
+        <input id="name2" type="text" th:field="*{name}" required>
+    </p>
+
+    <p>
+        <label for="tin2">TIN:</label><br>
+        <input id="tin2" type="number" th:field="*{tin}" required>
+    </p>
+
+    <p>
+        <label for="image2">Image:</label><br>
+        <input id="image2" type="text" th:field="*{image}">
+    </p>
+
+    <p>
+        <label for="locationId2">Location:</label><br>
+        <select id="locationId2" name="locationId" required>
+            <option value="">-- select location --</option>
+            <option th:each="l : ${locations}"
+                    th:value="${l.id}"
+                    th:text="${l.town + ', ' + l.country}"
+                    th:selected="${factory.location != null and l.id == factory.location.id}">
+                Podgorica, Montenegro
+            </option>
+        </select>
+    </p>
+
+    <p>
+        <button type="submit">Save</button>
+        <a th:href="@{/factory}">Cancel</a>
+    </p>
+</form>
+
+</body>
+</html>

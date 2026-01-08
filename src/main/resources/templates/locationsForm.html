@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Location form</title>
@@ -8,29 +8,89 @@
 
 <h1 th:text="${location.id == null ? 'Create Location' : 'Edit Location'}">Location</h1>
 
-<form th:object="${location}"
+<!-- Error message -->
+<div th:if="${error}" style="color:red; margin-bottom: 10px;" th:text="${error}"></div>
+
+<!-- CREATE FORM -->
+<form th:if="${location.id == null}"
+      th:object="${location}"
       method="post"
-      th:action="${location.id == null} ? @{/locations} : @{/locations/{id}(id=${location.id})}">
+      th:action="@{/locations}">
 
     <div>
         <label>Town:</label>
-        <input type="text" th:field="*{town}" required/>
+        <input type="text"
+               th:field="*{town}"
+               required
+               maxlength="100"
+               pattern="[\p{L}][\p{L} \-']*"
+               title="Letters only (allowed: space, - and ')."/>
     </div>
 
     <div>
         <label>Country:</label>
-        <input type="text" th:field="*{country}" required/>
+        <input type="text"
+               th:field="*{country}"
+               required
+               maxlength="100"
+               pattern="[\p{L}][\p{L} \-']*"
+               title="Letters only (allowed: space, - and ')."/>
     </div>
 
     <div>
         <label>Continent:</label>
-        <input type="text" th:field="*{continent}" required/>
+        <input type="text"
+               th:field="*{continent}"
+               required
+               maxlength="100"
+               pattern="[\p{L}][\p{L} \-']*"
+               title="Letters only (allowed: space, - and ')."/>
     </div>
 
     <br/>
     <button type="submit">Save</button>
     <a th:href="@{/locations}">Cancel</a>
+</form>
 
+<!-- UPDATE FORM -->
+<form th:if="${location.id != null}"
+      th:object="${location}"
+      method="post"
+      th:action="@{/locations/{id}(id=${location.id})}">
+
+    <div>
+        <label>Town:</label>
+        <input type="text"
+               th:field="*{town}"
+               required
+               maxlength="100"
+               pattern="[\p{L}][\p{L} \-']*"
+               title="Letters only (allowed: space, - and ')."/>
+    </div>
+
+    <div>
+        <label>Country:</label>
+        <input type="text"
+               th:field="*{country}"
+               required
+               maxlength="100"
+               pattern="[\p{L}][\p{L} \-']*"
+               title="Letters only (allowed: space, - and ')."/>
+    </div>
+
+    <div>
+        <label>Continent:</label>
+        <input type="text"
+               th:field="*{continent}"
+               required
+               maxlength="100"
+               pattern="[\p{L}][\p{L} \-']*"
+               title="Letters only (allowed: space, - and ')."/>
+    </div>
+
+    <br/>
+    <button type="submit">Save</button>
+    <a th:href="@{/locations}">Cancel</a>
 </form>
 
 </body>

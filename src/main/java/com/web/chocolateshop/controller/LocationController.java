@@ -16,45 +16,61 @@ public class LocationController {
         this.locationService = locationService;
     }
 
-    // LIST
     @GetMapping
     public String list(Model model) {
         model.addAttribute("locations", locationService.findAll());
         return "locationsList";
     }
 
-    // CREATE FORM
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("location", new Location());
         return "locationsForm";
     }
 
-    // CREATE
     @PostMapping
-    public String create(@ModelAttribute("location") Location location) {
-        locationService.save(location);
+    public String create(@ModelAttribute("location") Location location, Model model) {
+        Location saved = locationService.save(location);
+
+        if (saved == null) {
+            model.addAttribute("error",
+                    "Invalid input or location already exists. Please use letters only and fill all fields.");
+            // zadrži unijete vrijednosti u formi
+            model.addAttribute("location", location);
+            return "locationsForm";
+        }
+
         return "redirect:/locations";
     }
 
-    // EDIT FORM
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         Location location = locationService.findOne(id);
         if (location == null) return "redirect:/locations";
         model.addAttribute("location", location);
-        return "locations/form";
+
+        // kod tebe je bilo "locations/form" a fajl je "locationsForm"
+        return "locationsForm";
     }
 
-    // UPDATE
     @PostMapping("/{id}")
-    public String update(@PathVariable Long id, @ModelAttribute("location") Location location) {
+    public String update(@PathVariable Long id,
+                         @ModelAttribute("location") Location location,
+                         Model model) {
+
         location.setId(id);
-        locationService.save(location);
+        Location updated = locationService.update(location);
+
+        if (updated == null) {
+            model.addAttribute("error",
+                    "Invalid input or location already exists. Please use letters only and fill all fields.");
+            model.addAttribute("location", location);
+            return "locationsForm";
+        }
+
         return "redirect:/locations";
     }
 
-    // DELETE
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
         locationService.delete(id);

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chocolate Shop</title>
+</head>
+<body>
+
+<h1>Chocolate Shop – Home</h1>
+
+<ul>
+    <li>
+        <a th:href="@{/locations}">View all locations</a>
+    </li>
+    <li>
+        <a th:href="@{/locations/new}">Add new location</a>
+    </li>
+    <li>
+        <a th:href="@{/factory}">View all factories</a>
+    </li>
+    <li>
+        <a th:href="@{/factory/new}">Add new factory</a>
+    </li>
+</ul>
+
+</body>
+</html>

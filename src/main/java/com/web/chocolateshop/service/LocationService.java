@@ -13,4 +13,6 @@ public interface LocationService {
     Location save(Location location);
 
     void delete(Long id);
+
+    Location update (Location location);
 }

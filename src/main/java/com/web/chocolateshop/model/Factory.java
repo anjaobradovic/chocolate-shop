@@ -1,14 +1,30 @@
 package com.web.chocolateshop.model;
 
+import jakarta.persistence.*;
+
 import java.util.Objects;
 
+
+@Entity
+@Table(name="factories")
 public class Factory {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false)
     private String name;
+
+    @Column(nullable = false)
     private int tin;
+
+    @Column(nullable = true)
     private String image;
 
+    //foreign key
+    @ManyToOne
+    @JoinColumn(name = "location_id", nullable = false)
     private Location location;
 
     public Factory() {}
