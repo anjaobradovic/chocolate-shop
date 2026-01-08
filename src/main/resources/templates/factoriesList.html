@@ -9,7 +9,7 @@
 <h1>Here you can see all factories</h1>
 
 <p>
-    <a th:href="@{/factory/new}">+ Add new factory</a>
+    <a th:href="@{/factories/new}">+ Add new factory</a>
 </p>
 
 <table border="1" cellpadding="8" cellspacing="0">
@@ -18,7 +18,6 @@
         <th>ID</th>
         <th>Name</th>
         <th>TIN</th>
-        <th>Image</th>
         <th>Location</th>
         <th>Actions</th>
     </tr>
@@ -29,19 +28,18 @@
         <td th:text="${f.id}">1</td>
         <td th:text="${f.name}">Chocolate Factory</td>
         <td th:text="${f.tin}">123456</td>
-        <td th:text="${f.image}">image.jpg</td>
 
-        <!-- Location je objekat -->
-        <td th:text="${f.location.town}">Podgorica</td>
+        <td th:text="${f.location != null ? (f.location.town + ', ' + f.location.country) : '—'}">
+            Podgorica, Montenegro
+        </td>
 
         <td>
-            <a th:href="@{/factory/{id}/edit(id=${f.id})}">Edit</a>
+            <a th:href="@{/factories/{id}/edit(id=${f.id})}">Edit</a>
 
-            <form th:action="@{/factory/{id}/delete(id=${f.id})}"
+            <form th:action="@{/factories/{id}/delete(id=${f.id})}"
                   method="post"
                   style="display:inline;">
-                <button type="submit"
-                        onclick="return confirm('Delete this factory?');">
+                <button type="submit" onclick="return confirm('Delete this factory?');">
                     Delete
                 </button>
             </form>

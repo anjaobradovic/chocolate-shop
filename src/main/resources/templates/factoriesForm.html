@@ -8,10 +8,12 @@
 
 <h1 th:text="${factory.id == null ? 'Add new factory' : 'Edit factory'}">Factory form</h1>
 
-<!-- CREATE form -->
+<div th:if="${error}" style="color:red; margin-bottom:10px;" th:text="${error}"></div>
+
+<!-- CREATE -->
 <form th:if="${factory.id == null}"
       th:object="${factory}"
-      th:action="@{/factory}"
+      th:action="@{/factories}"
       method="post">
 
     <p>
@@ -21,12 +23,7 @@
 
     <p>
         <label for="tin">TIN:</label><br>
-        <input id="tin" type="number" th:field="*{tin}" required>
-    </p>
-
-    <p>
-        <label for="image">Image:</label><br>
-        <input id="image" type="text" th:field="*{image}">
+        <input id="tin" type="text" th:field="*{tin}" required inputmode="numeric" pattern="[0-9]+">
     </p>
 
     <p>
@@ -36,21 +33,20 @@
             <option th:each="l : ${locations}"
                     th:value="${l.id}"
                     th:text="${l.town + ', ' + l.country}">
-                Podgorica, Montenegro
             </option>
         </select>
     </p>
 
     <p>
         <button type="submit">Save</button>
-        <a th:href="@{/factory}">Cancel</a>
+        <a th:href="@{/factories}">Cancel</a>
     </p>
 </form>
 
-<!-- EDIT form -->
+<!-- EDIT -->
 <form th:if="${factory.id != null}"
       th:object="${factory}"
-      th:action="@{/factory/{id}(id=${factory.id})}"
+      th:action="@{/factories/{id}(id=${factory.id})}"
       method="post">
 
     <p>
@@ -60,12 +56,7 @@
 
     <p>
         <label for="tin2">TIN:</label><br>
-        <input id="tin2" type="number" th:field="*{tin}" required>
-    </p>
-
-    <p>
-        <label for="image2">Image:</label><br>
-        <input id="image2" type="text" th:field="*{image}">
+        <input id="tin2" type="text" th:field="*{tin}" required inputmode="numeric" pattern="[0-9]+">
     </p>
 
     <p>
@@ -76,14 +67,13 @@
                     th:value="${l.id}"
                     th:text="${l.town + ', ' + l.country}"
                     th:selected="${factory.location != null and l.id == factory.location.id}">
-                Podgorica, Montenegro
             </option>
         </select>
     </p>
 
     <p>
         <button type="submit">Save</button>
-        <a th:href="@{/factory}">Cancel</a>
+        <a th:href="@{/factories}">Cancel</a>
     </p>
 </form>
 

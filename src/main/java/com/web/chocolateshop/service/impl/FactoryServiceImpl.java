@@ -12,6 +12,9 @@ public class FactoryServiceImpl implements FactoryService {
 
     private final FactoryDao factoryDao;
 
+    // slova + razmak + - + '
+    private static final String NAME_REGEX = "^[\\p{L}][\\p{L} \\-']*$";
+
     public FactoryServiceImpl(FactoryDao factoryDao) {
         this.factoryDao = factoryDao;
     }
@@ -28,18 +31,12 @@ public class FactoryServiceImpl implements FactoryService {
 
     @Override
     public Factory save(Factory factory) {
-        // minimalna validacija (ne snimaj prazno)
-        if (factory == null) return null;
-        if (factory.getName() == null || factory.getName().trim().isEmpty()) return null;
-        // TIN je int kod tebe, pa samo provjeri da li je "normalan"
-        if (factory.getTin() <= 0) return null;
-
-        // image može biti null (po tvom modelu)
-        // location zavisi kako si zamislila: ja bih tražio da nije null
-        if (factory.getLocation() == null) return null;
+        if (!isValid(factory)) return null;
 
         factory.setName(factory.getName().trim());
-        if (factory.getImage() != null) factory.setImage(factory.getImage().trim());
+
+        // unique tin (CREATE)
+        if (factoryDao.existsByTin(factory.getTin())) return null;
 
         return factoryDao.save(factory);
     }
@@ -51,13 +48,15 @@ public class FactoryServiceImpl implements FactoryService {
         Factory existing = findOne(factory.getId());
         if (existing == null) return null;
 
-        if (factory.getName() == null || factory.getName().trim().isEmpty()) return null;
-        if (factory.getTin() <= 0) return null;
-        if (factory.getLocation() == null) return null;
+        if (!isValid(factory)) return null;
 
-        existing.setName(factory.getName().trim());
+        factory.setName(factory.getName().trim());
+
+        // unique tin (UPDATE)
+        if (factoryDao.existsByTinAndIdNot(factory.getTin(), factory.getId())) return null;
+
+        existing.setName(factory.getName());
         existing.setTin(factory.getTin());
-        existing.setImage(factory.getImage() == null ? null : factory.getImage().trim());
         existing.setLocation(factory.getLocation());
 
         return factoryDao.save(existing);
@@ -66,5 +65,20 @@ public class FactoryServiceImpl implements FactoryService {
     @Override
     public void delete(Long id) {
         factoryDao.deleteById(id);
+    }
+
+    private boolean isValid(Factory factory) {
+        if (factory == null) return false;
+
+        String name = factory.getName();
+        if (name == null || name.trim().isEmpty()) return false;
+        if (!name.trim().matches(NAME_REGEX)) return false;
+
+        // tin je int -> već je broj, samo granica
+        if (factory.getTin() <= 0) return false;
+
+        if (factory.getLocation() == null || factory.getLocation().getId() == null) return false;
+
+        return true;
     }
 }

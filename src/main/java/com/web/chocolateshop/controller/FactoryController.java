@@ -20,14 +20,12 @@ public class FactoryController {
         this.locationService = locationService;
     }
 
-    // LIST
     @GetMapping
     public String list(Model model) {
         model.addAttribute("factories", factoryService.findAll());
         return "factoriesList";
     }
 
-    // CREATE FORM
     @GetMapping("/new")
     public String createForm(Model model) {
         model.addAttribute("factory", new Factory());
@@ -35,39 +33,46 @@ public class FactoryController {
         return "factoriesForm";
     }
 
-    // CREATE
     @PostMapping
     public String create(@ModelAttribute("factory") Factory factory,
-                         @RequestParam(name = "locationId", required = false) Long locationId) {
+                         @RequestParam(name = "locationId", required = false) Long locationId,
+                         Model model) {
 
         if (locationId != null) {
             Location location = locationService.findOne(locationId);
             factory.setLocation(location);
         }
 
-        factoryService.save(factory);
-        return "redirect:/factory";
+        Factory saved = factoryService.save(factory);
+        if (saved == null) {
+            model.addAttribute("error",
+                    "Invalid input or TIN already exists. Name must be letters only, TIN must be a positive number, and location is required.");
+            model.addAttribute("locations", locationService.findAll());
+            model.addAttribute("factory", factory);
+            return "factoriesForm";
+        }
+
+        return "redirect:/factories";
     }
 
-    // EDIT FORM
     @GetMapping("/{id}/edit")
     public String editForm(@PathVariable Long id, Model model) {
         Factory factory = factoryService.findOne(id);
-        if (factory == null) return "redirect:/factory";
+        if (factory == null) return "redirect:/factories";
 
         model.addAttribute("factory", factory);
         model.addAttribute("locations", locationService.findAll());
         return "factoriesForm";
     }
 
-    // UPDATE
     @PostMapping("/{id}")
     public String update(@PathVariable Long id,
                          @ModelAttribute("factory") Factory factory,
-                         @RequestParam(name = "locationId", required = false) Long locationId) {
+                         @RequestParam(name = "locationId", required = false) Long locationId,
+                         Model model) {
 
         Factory existing = factoryService.findOne(id);
-        if (existing == null) return "redirect:/factory";
+        if (existing == null) return "redirect:/factories";
 
         factory.setId(id);
 
@@ -75,18 +80,24 @@ public class FactoryController {
             Location location = locationService.findOne(locationId);
             factory.setLocation(location);
         } else {
-            // Ako ne pošalješ locationId (npr. ne odabereš ništa), zadrži staru lokaciju
             factory.setLocation(existing.getLocation());
         }
 
-        factoryService.update(factory);
-        return "redirect:/factory";
+        Factory updated = factoryService.update(factory);
+        if (updated == null) {
+            model.addAttribute("error",
+                    "Invalid input or TIN already exists. Name must be letters only, TIN must be a positive number, and location is required.");
+            model.addAttribute("locations", locationService.findAll());
+            model.addAttribute("factory", factory);
+            return "factoriesForm";
+        }
+
+        return "redirect:/factories";
     }
 
-    // DELETE
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
         factoryService.delete(id);
-        return "redirect:/factory";
+        return "redirect:/factories";
     }
 }

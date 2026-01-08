@@ -1,9 +1,7 @@
 package com.web.chocolateshop.model;
 
 import jakarta.persistence.*;
-
 import java.util.Objects;
-
 
 @Entity
 @Table(name="factories")
@@ -13,37 +11,31 @@ public class Factory {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private int tin;
 
-    @Column(nullable = true)
-    private String image;
-
-    //foreign key
+    // foreign key
     @ManyToOne
     @JoinColumn(name = "location_id", nullable = false)
     private Location location;
 
     public Factory() {}
 
-    public Factory(String name, int tin, String image, Location location) {
+    public Factory(String name, int tin, Location location) {
         this.name = name;
         this.tin = tin;
-        this.image = image;
         this.location = location;
     }
 
-    public Factory(Long id, String name, int tin, String image, Location location) {
+    public Factory(Long id, String name, int tin, Location location) {
         this.id = id;
         this.name = name;
         this.tin = tin;
-        this.image = image;
         this.location = location;
     }
-
 
     @Override
     public boolean equals(Object o) {
@@ -66,9 +58,6 @@ public class Factory {
 
     public int getTin() { return tin; }
     public void setTin(int tin) { this.tin = tin; }
-
-    public String getImage() { return image; }
-    public void setImage(String image) { this.image = image; }
 
     public Location getLocation() { return location; }
     public void setLocation(Location location) { this.location = location; }
