@@ -12,7 +12,7 @@ public class LocationServiceImpl implements LocationService {
 
     private final LocationDao locationDao;
 
-    // dozvoli slova (uključujući č/ć/š/đ/ž), razmak i crtica
+
     private static final String TEXT_REGEX = "^[\\p{L}][\\p{L} \\-']*$";
 
     public LocationServiceImpl(LocationDao locationDao) {

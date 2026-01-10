@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="sr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Registracija</title>
+
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 620px; margin: 40px auto; padding: 0 14px; }
+        h2 { margin-bottom: 18px; }
+        form { border: 1px solid #e5e5e5; padding: 18px; border-radius: 12px; }
+        .row { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+        label { font-weight: 600; }
+        input { padding: 10px; font-size: 14px; border-radius: 8px; border: 1px solid #ccc; }
+        input:focus { outline: none; border-color: #7aa7ff; box-shadow: 0 0 0 3px rgba(122,167,255,.25); }
+
+        .error-box {
+            border: 1px solid #f0b4b4;
+            background: #fff5f5;
+            color: #8a1f1f;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+
+        .ok-box{
+            border: 1px solid #b7e3b7;
+            background: #f2fff2;
+            color: #125d12;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            font-weight: 700;
+        }
+
+        .field-error { color: #b00020; font-size: 13px; }
+        .hint { color: #555; font-size: 12px; }
+
+        .actions { display: flex; gap: 10px; margin-top: 8px; }
+        button {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid #cfcfcf;
+            background: #f6f6f6;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        button:hover { background: #efefef; }
+
+        .req { font-weight: 700; color: #b00020; }
+    </style>
+</head>
+
+<body>
+
+<h2>Registracija</h2>
+
+<!-- SUCCESS poruka poslije redirect-a -->
+<div class="ok-box" th:if="${param.success}">
+    Uspješno ste se registrovali.
+</div>
+
+<!-- Biznis greške iz servisa (username/email postoji, datum, lozinke...) -->
+<div class="error-box" th:if="${error}" th:text="${error}"></div>
+
+<form th:action="@{/auth/register}" th:object="${user}" method="post">
+
+    <!-- CSRF token (VAŽNO ako imaš spring-boot-starter-security) -->
+    <input type="hidden" th:if="${_csrf != null}"
+           th:name="${_csrf.parameterName}"
+           th:value="${_csrf.token}" />
+
+    <!-- USERNAME -->
+    <div class="row">
+        <label for="username">Korisničko ime <span class="req">*</span></label>
+        <input id="username" type="text" th:field="*{username}"
+               required minlength="3" maxlength="40" autocomplete="username"/>
+        <div class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
+        <div class="hint">Min 3, max 40 karaktera.</div>
+    </div>
+
+    <!-- EMAIL -->
+    <div class="row">
+        <label for="email">Email <span class="req">*</span></label>
+        <input id="email" type="email" th:field="*{email}"
+               required autocomplete="email"/>
+        <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+    </div>
+
+    <!-- NAME -->
+    <div class="row">
+        <label for="name">Ime <span class="req">*</span></label>
+        <input id="name" type="text" th:field="*{name}"
+               required minlength="2" maxlength="60" autocomplete="given-name"/>
+        <div class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+    </div>
+
+    <!-- SURNAME -->
+    <div class="row">
+        <label for="subname">Prezime <span class="req">*</span></label>
+        <input id="subname" type="text" th:field="*{subname}"
+               required minlength="2" maxlength="60" autocomplete="family-name"/>
+        <div class="field-error" th:if="${#fields.hasErrors('subname')}" th:errors="*{subname}"></div>
+    </div>
+
+    <!-- BORN DATE -->
+    <div class="row">
+        <label for="bornDate">Datum rođenja <span class="req">*</span></label>
+        <input id="bornDate" type="date" th:field="*{bornDate}" required/>
+        <div class="field-error" th:if="${#fields.hasErrors('bornDate')}" th:errors="*{bornDate}"></div>
+        <div class="hint">Backend provjerava: nije u budućnosti i nije starije od 100 godina.</div>
+    </div>
+
+    <!-- PASSWORD -->
+    <div class="row">
+        <label for="password">Lozinka <span class="req">*</span></label>
+        <input id="password" type="password" th:field="*{password}"
+               required minlength="6" maxlength="50" autocomplete="new-password"/>
+        <div class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+        <div class="hint">Min 6 karaktera.</div>
+    </div>
+
+    <!-- CONFIRM PASSWORD -->
+    <div class="row">
+        <label for="confirmPassword">Potvrdi lozinku <span class="req">*</span></label>
+        <input id="confirmPassword" type="password" th:field="*{confirmPassword}"
+               required minlength="6" maxlength="50" autocomplete="new-password"/>
+        <div class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></div>
+    </div>
+
+    <div class="actions">
+        <button type="submit">Registruj se</button>
+    </div>
+
+</form>
+
+</body>
+</html>
