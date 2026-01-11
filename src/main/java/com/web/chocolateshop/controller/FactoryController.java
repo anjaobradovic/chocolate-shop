@@ -95,6 +95,16 @@ public class FactoryController {
         return "redirect:/factories";
     }
 
+    @GetMapping("/{id}")
+    public String view(@PathVariable Long id, Model model) {
+        Factory factory = factoryService.findOne(id);
+        if (factory == null) return "redirect:/factories";
+
+        model.addAttribute("factory", factory);
+        return "factoryView";
+    }
+
+
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
         factoryService.delete(id);

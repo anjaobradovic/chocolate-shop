@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Factory</title>
+</head>
+<body>
+
+<h1>Factory details</h1>
+
+<div>
+  <p><b>ID:</b> <span th:text="${factory.id}">1</span></p>
+  <p><b>Name:</b> <span th:text="${factory.name}">Factory name</span></p>
+  <p><b>TIN:</b> <span th:text="${factory.tin}">123</span></p>
+
+  <p><b>Location:</b>
+    <span th:if="${factory.location != null}"
+          th:text="${factory.location.town + ', ' + factory.location.country}">
+            Podgorica, Montenegro
+        </span>
+    <span th:if="${factory.location == null}">—</span>
+  </p>
+</div>
+
+<hr/>
+
+<p>
+  <a th:href="@{/factories/{id}/edit(id=${factory.id})}">Edit</a>
+  &nbsp;|&nbsp;
+  <a th:href="@{/factories}">Back to list</a>
+  &nbsp;|&nbsp;
+  <a th:href="@{/}">Home</a>
+</p>
+
+<form th:action="@{/factories/{id}/delete(id=${factory.id})}" method="post" style="display:inline;">
+  <button type="submit" onclick="return confirm('Delete this factory?');">Delete</button>
+</form>
+
+</body>
+</html>

@@ -34,7 +34,12 @@
         </td>
 
         <td>
+        <td>
+            <a th:href="@{/factories/{id}(id=${f.id})}">View</a>
+            &nbsp;|&nbsp;
             <a th:href="@{/factories/{id}/edit(id=${f.id})}">Edit</a>
+
+            &nbsp;|&nbsp;
 
             <form th:action="@{/factories/{id}/delete(id=${f.id})}"
                   method="post"
@@ -44,6 +49,7 @@
                 </button>
             </form>
         </td>
+
     </tr>
     </tbody>
 </table>
