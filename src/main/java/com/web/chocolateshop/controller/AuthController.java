@@ -2,6 +2,7 @@ package com.web.chocolateshop.controller;
 
 import com.web.chocolateshop.model.User;
 import com.web.chocolateshop.service.UserService;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -46,4 +47,28 @@ public class AuthController {
             return "register";
         }
     }
+
+    @GetMapping("/login")
+    public String loginForm(Model model) {
+        model.addAttribute("user", new User());
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String loginSubmit(
+            @ModelAttribute("user") User user,
+            HttpSession session,
+            Model model
+    ) {
+        User loggedUser = userService.login(user.getUsername(), user.getPassword());
+
+        if (loggedUser == null) {
+            model.addAttribute("error", "Wrong username or password");
+            return "login";
+        }
+
+        session.setAttribute("loggedUser", loggedUser);
+        return "redirect:/";
+    }
+
 }

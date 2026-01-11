@@ -92,7 +92,7 @@
                maxlength="100"
                list="continentOptions"
                placeholder="e.g. Europe"
-               title="Allowed: Europe, Asia, Africa, North America, South America, Oceania, Antarctica"/>
+               title="Allowed: Europe, Asia, Africa, North America, South America, Australia, Antarctica"/>
         <div id="continentErrorUpdate" style="color:red; margin-top:6px;"></div>
     </div>
 
@@ -101,14 +101,14 @@
     <a th:href="@{/locations}">Cancel</a>
 </form>
 
-<!-- Datalist: predlozi (ne forsira, ali pomaže) -->
+
 <datalist id="continentOptions">
     <option value="Europe"></option>
     <option value="Asia"></option>
     <option value="Africa"></option>
     <option value="North America"></option>
     <option value="South America"></option>
-    <option value="Oceania"></option>
+    <option value="Australia"></option>
     <option value="Antarctica"></option>
 </datalist>
 
@@ -124,11 +124,11 @@
             "africa",
             "north america",
             "south america",
-            "oceania",
+            "australia",
             "antarctica"
         ]);
 
-        // Nađi continent input u formi
+
         const input = form.querySelector('input[name$="continent"]');
         if (!input) return true;
 
@@ -139,20 +139,20 @@
 
         if (!allowed.has(normalized)) {
             if (errBox) {
-                errBox.textContent = "Continent must be one of: Europe, Asia, Africa, North America, South America, Oceania, Antarctica.";
+                errBox.textContent = "Continent must be one of: Europe, Asia, Africa, North America, South America, Australia, Antarctica.";
             }
             input.focus();
             return false;
         }
 
-        // Opcionalno: ujednači zapis prije slanja (da u bazi bude lijepo)
+
         const mapping = {
             "europe": "Europe",
             "asia": "Asia",
             "africa": "Africa",
             "north america": "North America",
             "south america": "South America",
-            "oceania": "Oceania",
+            "australia": "Australia",
             "antarctica": "Antarctica"
         };
         input.value = mapping[normalized] || input.value.trim();

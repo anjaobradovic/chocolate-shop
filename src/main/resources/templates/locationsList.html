@@ -43,5 +43,10 @@
 
 
 <a th:href="@{/}">Home page</a>
+
+<div th:if="${session.loggedUser != null}">
+    Ulogovan: <b th:text="${session.loggedUser.username}"></b>
+</div>
+
 </body>
 </html>

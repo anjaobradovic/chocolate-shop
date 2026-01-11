@@ -57,4 +57,22 @@ public class UserServiceImpl implements UserService {
 
         return userRepository.save(user);
     }
+
+    @Override
+    public User login(String username, String password) {
+
+        if (username == null || username.trim().isEmpty()) {
+            return null;
+        }
+
+        if (password == null || password.trim().isEmpty()) {
+            return null;
+        }
+
+        return userRepository
+                .findByUsernameAndPassword(username.trim(), password)
+                .orElse(null);
+    }
+
+
 }
