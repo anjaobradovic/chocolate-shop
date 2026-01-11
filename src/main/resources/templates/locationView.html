@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Location</title>
+</head>
+<body>
+
+<h1>Location details</h1>
+
+<div>
+    <p><b>ID:</b> <span th:text="${location.id}">1</span></p>
+    <p><b>Town:</b> <span th:text="${location.town}">Podgorica</span></p>
+    <p><b>Country:</b> <span th:text="${location.country}">Montenegro</span></p>
+    <p><b>Continent:</b> <span th:text="${location.continent}">Europe</span></p>
+</div>
+
+<hr/>
+
+<p>
+    <a th:href="@{/locations/{id}/edit(id=${location.id})}">Edit</a>
+    &nbsp;|&nbsp;
+    <a th:href="@{/locations}">Back to list</a>
+    &nbsp;|&nbsp;
+    <a th:href="@{/}">Home</a>
+</p>
+
+<form th:action="@{/locations/{id}/delete(id=${location.id})}" method="post" style="display:inline;">
+    <button type="submit" onclick="return confirm('Delete this location?');">Delete</button>
+</form>
+
+</body>
+</html>

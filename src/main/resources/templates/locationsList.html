@@ -31,12 +31,17 @@
         <td th:text="${l.country}">Montenegro</td>
         <td th:text="${l.continent}">Europe</td>
         <td>
+            <a th:href="@{/locations/{id}(id=${l.id})}">View</a>
+            &nbsp;|&nbsp;
+
             <a th:href="@{/locations/{id}/edit(id=${l.id})}">Edit</a>
+            &nbsp;|&nbsp;
 
             <form th:action="@{/locations/{id}/delete(id=${l.id})}" method="post" style="display:inline;">
                 <button type="submit" onclick="return confirm('Delete this location?');">Delete</button>
             </form>
         </td>
+
     </tr>
     </tbody>
 </table>
@@ -45,7 +50,7 @@
 <a th:href="@{/}">Home page</a>
 
 <div th:if="${session.loggedUser != null}">
-    Ulogovan: <b th:text="${session.loggedUser.username}"></b>
+    Singed like: <b th:text="${session.loggedUser.username}"></b>
 </div>
 
 </body>

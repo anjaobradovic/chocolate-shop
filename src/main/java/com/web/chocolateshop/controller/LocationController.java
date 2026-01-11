@@ -71,6 +71,17 @@ public class LocationController {
         return "redirect:/locations";
     }
 
+    @GetMapping("/{id}")
+    public String view(@PathVariable Long id, Model model) {
+        Location location = locationService.findOne(id);
+        if (location == null) return "redirect:/locations";
+
+        model.addAttribute("location", location);
+        return "locationView";
+    }
+
+
+
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {
         locationService.delete(id);
