@@ -12,7 +12,7 @@ public class FactoryServiceImpl implements FactoryService {
 
     private final FactoryDao factoryDao;
 
-    // slova + razmak + - + '
+
     private static final String NAME_REGEX = "^[\\p{L}][\\p{L} \\-']*$";
 
     public FactoryServiceImpl(FactoryDao factoryDao) {
@@ -74,7 +74,7 @@ public class FactoryServiceImpl implements FactoryService {
         if (name == null || name.trim().isEmpty()) return false;
         if (!name.trim().matches(NAME_REGEX)) return false;
 
-        // tin je int -> već je broj, samo granica
+
         if (factory.getTin() <= 0) return false;
 
         if (factory.getLocation() == null || factory.getLocation().getId() == null) return false;

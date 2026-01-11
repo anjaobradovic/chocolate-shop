@@ -32,7 +32,7 @@ public class AuthController {
             BindingResult bindingResult,
             Model model
     ) {
-        // Ako postoji Bean Validation greška -> ostani na formi i prikaži field errors
+
         if (bindingResult.hasErrors()) {
             return "register";
         }
@@ -41,7 +41,7 @@ public class AuthController {
             userService.register(user);
             return "redirect:/auth/register?success";
         } catch (IllegalArgumentException ex) {
-            // Biznis greške (username/email postoji, datum, lozinke...)
+            // Errors
             model.addAttribute("error", ex.getMessage());
             return "register";
         }

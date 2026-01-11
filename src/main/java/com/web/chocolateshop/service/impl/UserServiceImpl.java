@@ -21,41 +21,40 @@ public class UserServiceImpl implements UserService {
     @Override
     public User register(User user) {
 
-        // lozinke moraju da se poklope
+        // Matching passwords check
         if (user.getConfirmPassword() == null || !user.getConfirmPassword().equals(user.getPassword())) {
-            throw new IllegalArgumentException("Lozinke se ne poklapaju.");
+            throw new IllegalArgumentException("Passwords do not match.");
         }
 
-        // datum rodjenja (po želji, možeš i ovo izbaciti ako specifikacija ne traži)
+
         LocalDate today = LocalDate.now();
         LocalDate minDate = today.minusYears(100);
 
         if (user.getBornDate() == null) {
-            throw new IllegalArgumentException("Datum rođenja je obavezan.");
+            throw new IllegalArgumentException("Born date is required.");
         }
         if (user.getBornDate().isAfter(today)) {
-            throw new IllegalArgumentException("Datum rođenja ne može biti u budućnosti.");
+            throw new IllegalArgumentException("Can not be in the future.");
         }
         if (user.getBornDate().isBefore(minDate)) {
-            throw new IllegalArgumentException("Datum rođenja ne može biti stariji od 100 godina.");
+            throw new IllegalArgumentException("Can not be older than 100 years");
         }
 
-        // provjera da li postoji username/email
         if (userRepository.existsByUsername(user.getUsername())) {
-            throw new IllegalArgumentException("Korisničko ime već postoji.");
+            throw new IllegalArgumentException("Username already exist.");
         }
         if (userRepository.existsByEmail(user.getEmail())) {
-            throw new IllegalArgumentException("Email već postoji.");
+            throw new IllegalArgumentException("Email already exist.");
         }
 
-        // sistemska polja
+        // sistems rows
         user.setRole(Role.CUSTOMER);
         user.setTimeOfRegistration(LocalDateTime.now());
 
-        // samo očisti confirmPassword (ne ide u bazu)
+        // confirmPassword does not go in database
         user.setConfirmPassword(null);
 
-        // snimi u bazu (lozinka ostaje plain text)
+
         return userRepository.save(user);
     }
 }
