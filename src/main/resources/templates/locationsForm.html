@@ -8,14 +8,15 @@
 
 <h1 th:text="${location.id == null ? 'Create Location' : 'Edit Location'}">Location</h1>
 
-<!-- Error message -->
+<!-- Error message (backend) -->
 <div th:if="${error}" style="color:red; margin-bottom: 10px;" th:text="${error}"></div>
 
 <!-- CREATE FORM -->
 <form th:if="${location.id == null}"
       th:object="${location}"
       method="post"
-      th:action="@{/locations}">
+      th:action="@{/locations}"
+      onsubmit="return validateContinent(this)">
 
     <div>
         <label>Town:</label>
@@ -41,10 +42,13 @@
         <label>Continent:</label>
         <input type="text"
                th:field="*{continent}"
+               id="continentCreate"
                required
                maxlength="100"
-               pattern="[\p{L}][\p{L} \-']*"
-               title="Letters only (allowed: space, - and ')."/>
+               list="continentOptions"
+               placeholder="e.g. Europe"
+               title="Allowed: Europe, Asia, Africa, North America, South America, Oceania, Antarctica"/>
+        <div id="continentErrorCreate" style="color:red; margin-top:6px;"></div>
     </div>
 
     <br/>
@@ -56,7 +60,8 @@
 <form th:if="${location.id != null}"
       th:object="${location}"
       method="post"
-      th:action="@{/locations/{id}(id=${location.id})}">
+      th:action="@{/locations/{id}(id=${location.id})}"
+      onsubmit="return validateContinent(this)">
 
     <div>
         <label>Town:</label>
@@ -82,16 +87,79 @@
         <label>Continent:</label>
         <input type="text"
                th:field="*{continent}"
+               id="continentUpdate"
                required
                maxlength="100"
-               pattern="[\p{L}][\p{L} \-']*"
-               title="Letters only (allowed: space, - and ')."/>
+               list="continentOptions"
+               placeholder="e.g. Europe"
+               title="Allowed: Europe, Asia, Africa, North America, South America, Oceania, Antarctica"/>
+        <div id="continentErrorUpdate" style="color:red; margin-top:6px;"></div>
     </div>
 
     <br/>
     <button type="submit">Save</button>
     <a th:href="@{/locations}">Cancel</a>
 </form>
+
+<!-- Datalist: predlozi (ne forsira, ali pomaže) -->
+<datalist id="continentOptions">
+    <option value="Europe"></option>
+    <option value="Asia"></option>
+    <option value="Africa"></option>
+    <option value="North America"></option>
+    <option value="South America"></option>
+    <option value="Oceania"></option>
+    <option value="Antarctica"></option>
+</datalist>
+
+<script>
+    function normalizeContinent(value) {
+        return (value || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function validateContinent(form) {
+        const allowed = new Set([
+            "europe",
+            "asia",
+            "africa",
+            "north america",
+            "south america",
+            "oceania",
+            "antarctica"
+        ]);
+
+        // Nađi continent input u formi
+        const input = form.querySelector('input[name$="continent"]');
+        if (!input) return true;
+
+        const errBox = form.querySelector('#continentErrorCreate') || form.querySelector('#continentErrorUpdate');
+        if (errBox) errBox.textContent = "";
+
+        const normalized = normalizeContinent(input.value);
+
+        if (!allowed.has(normalized)) {
+            if (errBox) {
+                errBox.textContent = "Continent must be one of: Europe, Asia, Africa, North America, South America, Oceania, Antarctica.";
+            }
+            input.focus();
+            return false;
+        }
+
+        // Opcionalno: ujednači zapis prije slanja (da u bazi bude lijepo)
+        const mapping = {
+            "europe": "Europe",
+            "asia": "Asia",
+            "africa": "Africa",
+            "north america": "North America",
+            "south america": "South America",
+            "oceania": "Oceania",
+            "antarctica": "Antarctica"
+        };
+        input.value = mapping[normalized] || input.value.trim();
+
+        return true;
+    }
+</script>
 
 </body>
 </html>
