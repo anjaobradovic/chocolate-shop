@@ -2,27 +2,40 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Login</title>
+    <title th:text="#{auth.login.title}">Login</title>
 </head>
 <body>
+<div style="margin-bottom: 12px;">
+    <button type="button" onclick="setLang('sr')">SR</button>
+    <button type="button" onclick="setLang('en')">EN</button>
+</div>
 
-<h2>Login</h2>
+<script>
+    function setLang(lang) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+    }
+</script>
+
+
+<h2 th:text="#{auth.login.heading}">Login</h2>
 
 <div th:if="${error}" style="color:red;" th:text="${error}"></div>
 
 <form th:action="@{/auth/login}" th:object="${user}" method="post">
 
     <div>
-        <label>Username:</label>
+        <label th:text="#{auth.login.username}">Username:</label>
         <input type="text" th:field="*{username}" required>
     </div>
 
     <div>
-        <label>Password:</label>
+        <label th:text="#{auth.login.password}">Password:</label>
         <input type="password" th:field="*{password}" required>
     </div>
 
-    <button type="submit">Login</button>
+    <button type="submit" th:text="#{auth.login.submit}">Login</button>
 </form>
 
 </body>

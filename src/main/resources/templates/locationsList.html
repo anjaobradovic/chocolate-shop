@@ -2,55 +2,69 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Locations</title>
+    <title th:text="#{locations.title}">Locations</title>
 </head>
 <body>
 
-<h1>Locations</h1>
+<div style="margin-bottom: 12px;">
+    <button type="button" onclick="setLang('sr')">SR</button>
+    <button type="button" onclick="setLang('en')">EN</button>
+</div>
+
+<script>
+    function setLang(lang) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+    }
+</script>
+
+
+<h1 th:text="#{locations.heading.list}">Locations</h1>
 
 <p>
-    <a th:href="@{/locations/new}">+ Add new location</a>
+    <a th:href="@{/locations/new}" th:text="#{locations.addNew}">+ Add new location</a>
 </p>
 
 <table border="1" cellpadding="8" cellspacing="0">
     <thead>
     <tr>
-        <th>ID</th>
-        <th>Town</th>
-        <th>Country</th>
-        <th>Continent</th>
-        <th>Actions</th>
+        <th th:text="#{common.id}">ID</th>
+        <th th:text="#{location.fields.town}">Town</th>
+        <th th:text="#{location.fields.country}">Country</th>
+        <th th:text="#{location.fields.continent}">Continent</th>
+        <th th:text="#{common.actions}">Actions</th>
     </tr>
     </thead>
     <tbody>
-    <!-- placeholder -->
-
     <tr th:each="l : ${locations}">
         <td th:text="${l.id}">1</td>
         <td th:text="${l.town}">Podgorica</td>
         <td th:text="${l.country}">Montenegro</td>
         <td th:text="${l.continent}">Europe</td>
         <td>
-            <a th:href="@{/locations/{id}(id=${l.id})}">View</a>
+            <a th:href="@{/locations/{id}(id=${l.id})}" th:text="#{common.view}">View</a>
             &nbsp;|&nbsp;
-
-            <a th:href="@{/locations/{id}/edit(id=${l.id})}">Edit</a>
+            <a th:href="@{/locations/{id}/edit(id=${l.id})}" th:text="#{common.edit}">Edit</a>
             &nbsp;|&nbsp;
 
             <form th:action="@{/locations/{id}/delete(id=${l.id})}" method="post" style="display:inline;">
-                <button type="submit" onclick="return confirm('Delete this location?');">Delete</button>
+                <button type="submit"
+                        th:text="#{common.delete}"
+                        th:onclick="|return confirm('${#messages.msg('confirm.deleteLocation')}');|">
+                    Delete
+                </button>
             </form>
         </td>
-
     </tr>
     </tbody>
 </table>
 
-
-<a th:href="@{/}">Home page</a>
+<a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
 
 <div th:if="${session.loggedUser != null}">
-    Singed like: <b th:text="${session.loggedUser.username}"></b>
+    <span>Signed in as:</span>
+    <b th:text="${session.loggedUser.username}"></b>
 </div>
 
 </body>

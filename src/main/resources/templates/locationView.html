@@ -2,31 +2,49 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Location</title>
+    <title th:text="#{location.title}">Location</title>
 </head>
 <body>
 
-<h1>Location details</h1>
+<h1 th:text="#{location.heading.details}">Location details</h1>
+
+<div style="margin-bottom: 12px;">
+    <button type="button" onclick="setLang('sr')">SR</button>
+    <button type="button" onclick="setLang('en')">EN</button>
+</div>
+
+<script>
+    function setLang(lang) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+    }
+</script>
+
 
 <div>
-    <p><b>ID:</b> <span th:text="${location.id}">1</span></p>
-    <p><b>Town:</b> <span th:text="${location.town}">Podgorica</span></p>
-    <p><b>Country:</b> <span th:text="${location.country}">Montenegro</span></p>
-    <p><b>Continent:</b> <span th:text="${location.continent}">Europe</span></p>
+    <p><b th:text="#{common.id}">ID:</b> <span th:text="${location.id}">1</span></p>
+    <p><b th:text="#{location.fields.town}">Town:</b> <span th:text="${location.town}">Podgorica</span></p>
+    <p><b th:text="#{location.fields.country}">Country:</b> <span th:text="${location.country}">Montenegro</span></p>
+    <p><b th:text="#{location.fields.continent}">Continent:</b> <span th:text="${location.continent}">Europe</span></p>
 </div>
 
 <hr/>
 
 <p>
-    <a th:href="@{/locations/{id}/edit(id=${location.id})}">Edit</a>
+    <a th:href="@{/locations/{id}/edit(id=${location.id})}" th:text="#{common.edit}">Edit</a>
     &nbsp;|&nbsp;
-    <a th:href="@{/locations}">Back to list</a>
+    <a th:href="@{/locations}" th:text="#{common.backToList}">Back to list</a>
     &nbsp;|&nbsp;
-    <a th:href="@{/}">Home</a>
+    <a th:href="@{/}" th:text="#{common.home}">Home</a>
 </p>
 
 <form th:action="@{/locations/{id}/delete(id=${location.id})}" method="post" style="display:inline;">
-    <button type="submit" onclick="return confirm('Delete this location?');">Delete</button>
+    <button type="submit"
+            th:text="#{common.delete}"
+            th:onclick="|return confirm('${#messages.msg('confirm.deleteLocation')}');|">
+        Delete
+    </button>
 </form>
 
 </body>

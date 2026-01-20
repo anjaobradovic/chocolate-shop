@@ -2,24 +2,37 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Factories</title>
+    <title th:text="#{factories.title}">Factories</title>
 </head>
 <body>
 
-<h1>Here you can see all factories</h1>
+<div style="margin-bottom: 12px;">
+    <button type="button" onclick="setLang('sr')">SR</button>
+    <button type="button" onclick="setLang('en')">EN</button>
+</div>
+
+<script>
+    function setLang(lang) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+    }
+</script>
+
+<h1 th:text="#{factories.heading.list}">Here you can see all factories</h1>
 
 <p>
-    <a th:href="@{/factories/new}">+ Add new factory</a>
+    <a th:href="@{/factories/new}" th:text="#{factories.addNew}">+ Add new factory</a>
 </p>
 
 <table border="1" cellpadding="8" cellspacing="0">
     <thead>
     <tr>
-        <th>ID</th>
-        <th>Name</th>
-        <th>TIN</th>
-        <th>Location</th>
-        <th>Actions</th>
+        <th th:text="#{common.id}">ID</th>
+        <th th:text="#{common.name}">Name</th>
+        <th th:text="#{factory.fields.tin}">TIN</th>
+        <th th:text="#{factory.fields.location}">Location</th>
+        <th th:text="#{common.actions}">Actions</th>
     </tr>
     </thead>
 
@@ -29,22 +42,22 @@
         <td th:text="${f.name}">Chocolate Factory</td>
         <td th:text="${f.tin}">123456</td>
 
-        <td th:text="${f.location != null ? (f.location.town + ', ' + f.location.country) : '—'}">
+        <td th:text="${f.location != null ? (f.location.town + ', ' + f.location.country) : #{common.notAvailable}}">
             Podgorica, Montenegro
         </td>
 
         <td>
-        <td>
-            <a th:href="@{/factories/{id}(id=${f.id})}">View</a>
+            <a th:href="@{/factories/{id}(id=${f.id})}" th:text="#{common.view}">View</a>
             &nbsp;|&nbsp;
-            <a th:href="@{/factories/{id}/edit(id=${f.id})}">Edit</a>
-
+            <a th:href="@{/factories/{id}/edit(id=${f.id})}" th:text="#{common.edit}">Edit</a>
             &nbsp;|&nbsp;
 
             <form th:action="@{/factories/{id}/delete(id=${f.id})}"
                   method="post"
                   style="display:inline;">
-                <button type="submit" onclick="return confirm('Delete this factory?');">
+                <button type="submit"
+                        th:text="#{common.delete}"
+                        th:onclick="|return confirm('${#messages.msg('confirm.deleteFactory')}');|">
                     Delete
                 </button>
             </form>
@@ -54,7 +67,7 @@
     </tbody>
 </table>
 
-<a th:href="@{/}">Home page</a>
+<a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
 
 </body>
 </html>

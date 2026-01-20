@@ -2,13 +2,34 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Factory form</title>
+    <title th:text="#{factory.form.title}">Factory form</title>
 </head>
 <body>
 
-<h1 th:text="${factory.id == null ? 'Add new factory' : 'Edit factory'}">Factory form</h1>
+<!-- Language switch -->
+<div style="margin-bottom: 12px;">
+    <button type="button" onclick="setLang('sr')">SR</button>
+    <button type="button" onclick="setLang('en')">EN</button>
+</div>
 
-<div th:if="${error}" style="color:red; margin-bottom:10px;" th:text="${error}"></div>
+<script>
+    function setLang(lang) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+    }
+</script>
+
+<!-- Heading -->
+<h1 th:text="${factory.id == null} ? #{factory.form.heading.add} : #{factory.form.heading.edit}">
+    Factory form
+</h1>
+
+<!-- Error message -->
+<div th:if="${error}"
+     style="color:red; margin-bottom:10px;"
+     th:text="${error}">
+</div>
 
 <!-- CREATE -->
 <form th:if="${factory.id == null}"
@@ -17,19 +38,25 @@
       method="post">
 
     <p>
-        <label for="name">Name:</label><br>
-        <input id="name" type="text" th:field="*{name}" required>
+        <label th:text="#{common.name}">Name</label><br>
+        <input type="text"
+               th:field="*{name}"
+               required>
     </p>
 
     <p>
-        <label for="tin">TIN:</label><br>
-        <input id="tin" type="text" th:field="*{tin}" required inputmode="numeric" pattern="[0-9]+">
+        <label th:text="#{factory.fields.tin}">TIN</label><br>
+        <input type="text"
+               th:field="*{tin}"
+               required
+               inputmode="numeric"
+               pattern="[0-9]+">
     </p>
 
     <p>
-        <label for="locationId">Location:</label><br>
-        <select id="locationId" name="locationId" required>
-            <option value="">-- select location --</option>
+        <label th:text="#{factory.fields.location}">Location</label><br>
+        <select name="locationId" required>
+            <option value="" th:text="#{common.select}">-- select --</option>
             <option th:each="l : ${locations}"
                     th:value="${l.id}"
                     th:text="${l.town + ', ' + l.country}">
@@ -38,8 +65,8 @@
     </p>
 
     <p>
-        <button type="submit">Save</button>
-        <a th:href="@{/factories}">Cancel</a>
+        <button type="submit" th:text="#{common.save}">Save</button>
+        <a th:href="@{/factories}" th:text="#{common.cancel}">Cancel</a>
     </p>
 </form>
 
@@ -50,19 +77,25 @@
       method="post">
 
     <p>
-        <label for="name2">Name:</label><br>
-        <input id="name2" type="text" th:field="*{name}" required>
+        <label th:text="#{common.name}">Name</label><br>
+        <input type="text"
+               th:field="*{name}"
+               required>
     </p>
 
     <p>
-        <label for="tin2">TIN:</label><br>
-        <input id="tin2" type="text" th:field="*{tin}" required inputmode="numeric" pattern="[0-9]+">
+        <label th:text="#{factory.fields.tin}">TIN</label><br>
+        <input type="text"
+               th:field="*{tin}"
+               required
+               inputmode="numeric"
+               pattern="[0-9]+">
     </p>
 
     <p>
-        <label for="locationId2">Location:</label><br>
-        <select id="locationId2" name="locationId" required>
-            <option value="">-- select location --</option>
+        <label th:text="#{factory.fields.location}">Location</label><br>
+        <select name="locationId" required>
+            <option value="" th:text="#{common.select}">-- select --</option>
             <option th:each="l : ${locations}"
                     th:value="${l.id}"
                     th:text="${l.town + ', ' + l.country}"
@@ -72,12 +105,15 @@
     </p>
 
     <p>
-        <button type="submit">Save</button>
-        <a th:href="@{/factories}">Cancel</a>
+        <button type="submit" th:text="#{common.save}">Save</button>
+        <a th:href="@{/factories}" th:text="#{common.cancel}">Cancel</a>
     </p>
 </form>
 
-<a th:href="@{/}">Home page</a>
+<!-- Back to home -->
+<p>
+    <a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
+</p>
 
 </body>
 </html>

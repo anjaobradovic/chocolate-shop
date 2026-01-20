@@ -2,16 +2,28 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Location form</title>
+    <title th:text="#{location.form.title}">Location form</title>
 </head>
 <body>
 
-<h1 th:text="${location.id == null ? 'Create Location' : 'Edit Location'}">Location</h1>
+<div style="margin-bottom: 12px;">
+    <button type="button" onclick="setLang('sr')">SR</button>
+    <button type="button" onclick="setLang('en')">EN</button>
+</div>
 
-<!-- Error message (backend) -->
+<script>
+    function setLang(lang) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", lang);
+        window.location.href = url.toString();
+    }
+</script>
+
+
+<h1 th:text="${location.id == null ? #{location.form.heading.create} : #{location.form.heading.edit}}">Location</h1>
+
 <div th:if="${error}" style="color:red; margin-bottom: 10px;" th:text="${error}"></div>
 
-<!-- CREATE FORM -->
 <form th:if="${location.id == null}"
       th:object="${location}"
       method="post"
@@ -19,7 +31,7 @@
       onsubmit="return validateContinent(this)">
 
     <div>
-        <label>Town:</label>
+        <label th:text="#{location.fields.town}">Town:</label>
         <input type="text"
                th:field="*{town}"
                required
@@ -29,7 +41,7 @@
     </div>
 
     <div>
-        <label>Country:</label>
+        <label th:text="#{location.fields.country}">Country:</label>
         <input type="text"
                th:field="*{country}"
                required
@@ -39,24 +51,23 @@
     </div>
 
     <div>
-        <label>Continent:</label>
+        <label th:text="#{location.fields.continent}">Continent:</label>
         <input type="text"
                th:field="*{continent}"
                id="continentCreate"
                required
                maxlength="100"
                list="continentOptions"
-               placeholder="e.g. Europe"
-               title="Allowed: Europe, Asia, Africa, North America, South America, Oceania, Antarctica"/>
+               th:placeholder="#{location.placeholder.continent}"
+               th:title="#{location.hint.continentAllowed}"/>
         <div id="continentErrorCreate" style="color:red; margin-top:6px;"></div>
     </div>
 
     <br/>
-    <button type="submit">Save</button>
-    <a th:href="@{/locations}">Cancel</a>
+    <button type="submit" th:text="#{common.save}">Save</button>
+    <a th:href="@{/locations}" th:text="#{common.cancel}">Cancel</a>
 </form>
 
-<!-- UPDATE FORM -->
 <form th:if="${location.id != null}"
       th:object="${location}"
       method="post"
@@ -64,7 +75,7 @@
       onsubmit="return validateContinent(this)">
 
     <div>
-        <label>Town:</label>
+        <label th:text="#{location.fields.town}">Town:</label>
         <input type="text"
                th:field="*{town}"
                required
@@ -74,7 +85,7 @@
     </div>
 
     <div>
-        <label>Country:</label>
+        <label th:text="#{location.fields.country}">Country:</label>
         <input type="text"
                th:field="*{country}"
                required
@@ -84,23 +95,22 @@
     </div>
 
     <div>
-        <label>Continent:</label>
+        <label th:text="#{location.fields.continent}">Continent:</label>
         <input type="text"
                th:field="*{continent}"
                id="continentUpdate"
                required
                maxlength="100"
                list="continentOptions"
-               placeholder="e.g. Europe"
-               title="Allowed: Europe, Asia, Africa, North America, South America, Australia, Antarctica"/>
+               th:placeholder="#{location.placeholder.continent}"
+               th:title="#{location.hint.continentAllowed}"/>
         <div id="continentErrorUpdate" style="color:red; margin-top:6px;"></div>
     </div>
 
     <br/>
-    <button type="submit">Save</button>
-    <a th:href="@{/locations}">Cancel</a>
+    <button type="submit" th:text="#{common.save}">Save</button>
+    <a th:href="@{/locations}" th:text="#{common.cancel}">Cancel</a>
 </form>
-
 
 <datalist id="continentOptions">
     <option value="Europe"></option>
@@ -112,7 +122,9 @@
     <option value="Antarctica"></option>
 </datalist>
 
-<script>
+<script th:inline="javascript">
+    const continentErrorMsg = /*[[#{location.error.continentAllowed}]]*/ "Continent must be one of: ...";
+
     function normalizeContinent(value) {
         return (value || "").trim().toLowerCase().replace(/\s+/g, " ");
     }
@@ -128,7 +140,6 @@
             "antarctica"
         ]);
 
-
         const input = form.querySelector('input[name$="continent"]');
         if (!input) return true;
 
@@ -138,13 +149,10 @@
         const normalized = normalizeContinent(input.value);
 
         if (!allowed.has(normalized)) {
-            if (errBox) {
-                errBox.textContent = "Continent must be one of: Europe, Asia, Africa, North America, South America, Australia, Antarctica.";
-            }
+            if (errBox) errBox.textContent = continentErrorMsg;
             input.focus();
             return false;
         }
-
 
         const mapping = {
             "europe": "Europe",
@@ -156,7 +164,6 @@
             "antarctica": "Antarctica"
         };
         input.value = mapping[normalized] || input.value.trim();
-
         return true;
     }
 </script>

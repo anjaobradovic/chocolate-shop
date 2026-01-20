@@ -6,6 +6,19 @@
 </head>
 <body>
 
+<div style="margin-bottom: 12px;">
+  <button type="button" onclick="setLang('sr')">SR</button>
+  <button type="button" onclick="setLang('en')">EN</button>
+</div>
+
+<script>
+  function setLang(lang) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", lang);
+    window.location.href = url.toString();
+  }
+</script>
+
 <h1>Factory details</h1>
 
 <div>
