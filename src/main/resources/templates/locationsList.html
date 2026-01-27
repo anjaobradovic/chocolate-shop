@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title th:text="#{locations.title}">Locations</title>
+    <title>Locations</title>
 </head>
 <body>
 
@@ -18,7 +18,6 @@
         window.location.href = url.toString();
     }
 </script>
-
 
 <h1 th:text="#{locations.heading.list}">Locations</h1>
 
@@ -51,7 +50,8 @@
             <form th:action="@{/locations/{id}/delete(id=${l.id})}" method="post" style="display:inline;">
                 <button type="submit"
                         th:text="#{common.delete}"
-                        th:onclick="|return confirm('${#messages.msg('confirm.deleteLocation')}');|">
+                        class="js-confirm"
+                        th:attr="data-confirm=#{confirm.deleteLocation}">
                     Delete
                 </button>
             </form>
@@ -66,6 +66,15 @@
     <span>Signed in as:</span>
     <b th:text="${session.loggedUser.username}"></b>
 </div>
+
+<script>
+    document.querySelectorAll(".js-confirm").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            const msg = btn.dataset.confirm || "Are you sure?";
+            if (!confirm(msg)) e.preventDefault();
+        });
+    });
+</script>
 
 </body>
 </html>

@@ -55,7 +55,7 @@ public class User {
     private String password;
 
     @Transient
-    private String confirmPassword; // samo za formu
+    private String confirmPassword;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

@@ -15,6 +15,7 @@
     function setLang(lang) {
         const url = new URL(window.location.href);
         url.searchParams.set("lang", lang);
+        url.searchParams.set("lang", lang);
         window.location.href = url.toString();
     }
 </script>
@@ -42,8 +43,15 @@
         <td th:text="${f.name}">Chocolate Factory</td>
         <td th:text="${f.tin}">123456</td>
 
-        <td th:text="${f.location != null ? (f.location.town + ', ' + f.location.country) : #{common.notAvailable}}">
-            Podgorica, Montenegro
+        <td>
+            <span th:if="${f.location != null}"
+                  th:text="${f.location.town + ', ' + f.location.country}">
+                Podgorica, Montenegro
+            </span>
+            <span th:unless="${f.location != null}"
+                  th:text="#{common.notAvailable}">
+                N/A
+            </span>
         </td>
 
         <td>
@@ -57,7 +65,8 @@
                   style="display:inline;">
                 <button type="submit"
                         th:text="#{common.delete}"
-                        th:onclick="|return confirm('${#messages.msg('confirm.deleteFactory')}');|">
+                        class="js-confirm"
+                        th:attr="data-confirm=#{confirm.deleteFactory}">
                     Delete
                 </button>
             </form>
@@ -68,6 +77,15 @@
 </table>
 
 <a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
+
+<script>
+    document.querySelectorAll(".js-confirm").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            const msg = btn.dataset.confirm || "Are you sure?";
+            if (!confirm(msg)) e.preventDefault();
+        });
+    });
+</script>
 
 </body>
 </html>

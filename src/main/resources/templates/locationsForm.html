@@ -19,8 +19,8 @@
     }
 </script>
 
-
-<h1 th:text="${location.id == null ? #{location.form.heading.create} : #{location.form.heading.edit}}">Location</h1>
+<h1 th:if="${location.id == null}" th:text="#{location.form.heading.create}">Create location</h1>
+<h1 th:unless="${location.id == null}" th:text="#{location.form.heading.edit}">Edit location</h1>
 
 <div th:if="${error}" style="color:red; margin-bottom: 10px;" th:text="${error}"></div>
 
