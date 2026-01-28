@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="#{category.form.title}">Category form</title>
+</head>
+<body>
+
+<div style="margin-bottom: 12px;">
+  <button type="button" onclick="setLang('sr')">SR</button>
+  <button type="button" onclick="setLang('en')">EN</button>
+</div>
+
+<script>
+  function setLang(lang) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", lang);
+    window.location.href = url.toString();
+  }
+</script>
+
+<h1 th:text="#{category.form.heading}">Add category</h1>
+
+<div th:if="${success}" style="color:green; margin-bottom:10px;" th:text="${success}"></div>
+<div th:if="${error}" style="color:red; margin-bottom:10px;" th:text="${error}"></div>
+
+<form th:object="${category}" th:action="@{/categories}" method="post">
+  <div>
+    <label th:text="#{category.fields.name}">Name</label>
+    <input type="text" th:field="*{name}" required maxlength="80">
+  </div>
+
+  <br/>
+  <button type="submit" th:text="#{common.save}">Save</button>
+  <a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
+  <a th:href="@{/products/new}" th:text="#{product.addNew}">Create product</a>
+</form>
+
+</body>
+</html>

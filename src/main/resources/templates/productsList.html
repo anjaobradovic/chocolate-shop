@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="#{products.title}">Products</title>
+</head>
+<body>
+
+<div style="margin-bottom: 12px;">
+  <button type="button" onclick="setLang('sr')">SR</button>
+  <button type="button" onclick="setLang('en')">EN</button>
+</div>
+
+<script>
+  function setLang(lang) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", lang);
+    window.location.href = url.toString();
+  }
+</script>
+
+<h1 th:text="#{products.heading.list}">All products</h1>
+
+<p>
+  <a th:href="@{/products/new}" th:text="#{products.addNew}">+ Add new product</a>
+</p>
+
+<div th:if="${#lists.isEmpty(products)}" th:text="#{products.empty}">
+  No products yet.
+</div>
+
+<table th:if="${!#lists.isEmpty(products)}" border="1" cellpadding="8" cellspacing="0">
+  <thead>
+  <tr>
+    <th th:text="#{common.id}">ID</th>
+    <th th:text="#{product.fields.imageUrl}">Image</th>
+    <th th:text="#{common.name}">Name</th>
+    <th th:text="#{product.fields.price}">Price</th>
+    <th th:text="#{product.fields.quantity}">Qty</th>
+    <th th:text="#{product.fields.category}">Category</th>
+    <th th:text="#{product.fields.factory}">Factory</th>
+  </tr>
+  </thead>
+
+  <tbody>
+  <tr th:each="p : ${products}">
+    <td th:text="${p.id}">1</td>
+
+    <td>
+      <img th:if="${p.imageUrl != null and !#strings.isEmpty(p.imageUrl)}"
+           th:src="@{${p.imageUrl}}"
+           alt="product image"
+           style="max-height:80px; max-width:120px;">
+      <span th:if="${p.imageUrl == null or #strings.isEmpty(p.imageUrl)}">—</span>
+    </td>
+
+    <td th:text="${p.name}">Dark Chocolate</td>
+    <td th:text="${p.price}">3.5</td>
+    <td th:text="${p.quantity}">10</td>
+    <td th:text="${p.category != null ? p.category.name : '-'}">Bars</td>
+    <td th:text="${p.factory != null ? p.factory.name : '-'}">Factory A</td>
+  </tr>
+  </tbody>
+</table>
+
+<p>
+  <a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
+</p>
+
+</body>
+</html>

@@ -14,7 +14,6 @@ public interface FactoryService {
 
     Factory save (Factory  factory);
 
-    Factory update (Factory factory);
+    Factory update (Factory factory);}
 
 
-}

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="#{product.form.title}">Product form</title>
+</head>
+<body>
+
+<div style="margin-bottom: 12px;">
+  <button type="button" onclick="setLang('sr')">SR</button>
+  <button type="button" onclick="setLang('en')">EN</button>
+</div>
+
+<script>
+  function setLang(lang) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", lang);
+    window.location.href = url.toString();
+  }
+</script>
+
+<h1 th:text="${product.id == null} ? #{product.form.heading.create} : #{product.form.heading.edit}">
+  Kreiraj novi proizvod
+</h1>
+
+
+<div th:if="${error}" style="color:red; margin-bottom: 10px;" th:text="${error}"></div>
+
+<form th:object="${product}"
+      method="post"
+      th:action="@{/products}"
+>
+  <div>
+    <label th:text="#{product.fields.name}">Name</label>
+    <input type="text" th:field="*{name}" required maxlength="100">
+  </div>
+
+  <div>
+    <label th:text="#{product.fields.description}">Description</label>
+    <textarea th:field="*{description}" required maxlength="500"></textarea>
+  </div>
+
+  <div>
+    <label th:text="#{product.fields.price}">Price</label>
+    <input type="number" step="0.01" min="0" th:field="*{price}" required>
+  </div>
+
+  <div>
+    <label th:text="#{product.fields.quantity}">Quantity</label>
+    <input type="number" min="0" th:field="*{quantity}">
+  </div>
+
+  <div>
+    <label th:text="#{product.fields.imageUrl}">Image URL</label>
+    <input type="text" th:field="*{imageUrl}" maxlength="255" placeholder="https://...">
+  </div>
+
+  <div>
+    <label th:text="#{product.fields.category}">Category</label>
+    <select name="categoryId" required>
+      <option value="" th:text="#{common.choose}">-- choose --</option>
+      <option th:each="c : ${categories}"
+              th:value="${c.id}"
+              th:text="${c.name}">
+      </option>
+    </select>
+    <a th:href="@{/categories/new}" th:text="#{category.addNew}">+ Add category</a>
+  </div>
+
+  <div>
+    <label th:text="#{product.fields.factory}">Factory</label>
+    <select name="factoryId" required>
+      <option value="" th:text="#{common.choose}">-- choose --</option>
+      <option th:each="f : ${factories}"
+              th:value="${f.id}"
+              th:text="${f.name}">
+      </option>
+    </select>
+  </div>
+
+  <br/>
+  <button type="submit" th:text="#{common.save}">Save</button>
+  <a th:href="@{/products}" th:text="#{common.cancel}">Cancel</a>
+</form>
+
+</body>
+</html>

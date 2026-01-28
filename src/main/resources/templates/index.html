@@ -28,7 +28,30 @@
     <li><a th:href="@{/factories/new}" th:text="#{index.links.addFactory}">Add new factory</a></li>
     <li><a th:href="@{/auth/register}" th:text="#{index.links.signUp}">Sign up</a></li>
     <li><a th:href="@{/auth/login}" th:text="#{index.links.login}">Log in</a></li>
+    <li><a th:href="@{/products}" th:text="#{index.links.viewProducts}">View all products</a></li>
+    <li><a th:href="@{/products/new}" th:text="#{index.links.addProduct}">Add new product</a></li>
+
+    <li th:if="${session.loggedUser != null}">
+        <form th:action="@{/auth/logout}" method="post" style="display:inline;">
+            <button type="submit" th:text="#{index.links.logout}">Logout</button>
+        </form>
+    </li>
+
+    <li th:if="${session.loggedUser == null}">
+        <a th:href="@{/auth/login}" th:text="#{index.links.login}">Log in</a>
+    </li>
+
+    <li>
+        <a th:href="@{/categories/new}" th:text="#{index.links.addCategory}">
+            Add new category
+        </a>
+    </li>
+
+
 </ul>
+
+
+
 
 </body>
 </html>

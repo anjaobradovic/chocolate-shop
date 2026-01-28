@@ -17,7 +17,7 @@ public class Factory {
     @Column(nullable = false, unique = true)
     private int tin;
 
-    // foreign key
+
     @ManyToOne
     @JoinColumn(name = "location_id", nullable = false)
     private Location location;
