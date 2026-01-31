@@ -4,10 +4,14 @@ import com.web.chocolateshop.dao.UserDao;
 import com.web.chocolateshop.model.User;
 import com.web.chocolateshop.model.enums.Role;
 import com.web.chocolateshop.service.UserService;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class UserServiceImpl implements UserService {
@@ -25,7 +29,6 @@ public class UserServiceImpl implements UserService {
         if (user.getConfirmPassword() == null || !user.getConfirmPassword().equals(user.getPassword())) {
             throw new IllegalArgumentException("Passwords do not match.");
         }
-
 
         LocalDate today = LocalDate.now();
         LocalDate minDate = today.minusYears(100);
@@ -47,13 +50,15 @@ public class UserServiceImpl implements UserService {
             throw new IllegalArgumentException("Email already exist.");
         }
 
-        // sistems rows
+        // sistem rows
         user.setRole(Role.CUSTOMER);
         user.setTimeOfRegistration(LocalDateTime.now());
 
+        // default: user is not blocked
+        user.setBlocked(false);
+
         // confirmPassword does not go in database
         user.setConfirmPassword(null);
-
 
         return userRepository.save(user);
     }
@@ -69,10 +74,67 @@ public class UserServiceImpl implements UserService {
             return null;
         }
 
+        // blokirani ne mogu da se uloguju
         return userRepository
-                .findByUsernameAndPassword(username.trim(), password)
+                .findByUsernameAndPasswordAndBlockedFalse(username.trim(), password)
                 .orElse(null);
     }
 
+    @Override
+    public Optional<User> findByUsername(String username) {
+        if (username == null || username.trim().isEmpty()) {
+            return Optional.empty();
+        }
+        return userRepository.findByUsername(username.trim());
+    }
+
+
+    // -------------------------
+    // ADMIN funkcije (za tabelu)
+    // -------------------------
+
+    public List<User> findAllUsers() {
+        return userRepository.findAll();
+    }
+
+    public void blockUser(Long userId) {
+        User u = userRepository.findById(userId).orElseThrow();
+
+        // ne blokiramo admina
+        if (u.getRole() == Role.ADMIN) {
+            throw new IllegalArgumentException("Admin user can not be blocked.");
+        }
+
+        u.setBlocked(true);
+        userRepository.save(u);
+    }
+
+    public void unblockUser(Long userId) {
+        User u = userRepository.findById(userId).orElseThrow();
+        u.setBlocked(false);
+        userRepository.save(u);
+    }
+
+    @Override
+    public List<User> searchUsers(String q, Role role, String sortBy, String dir) {
+
+        Specification<User> spec = (root, query, cb) -> cb.conjunction();
+
+        if (q != null && !q.trim().isEmpty()) {
+            String pattern = "%" + q.trim().toLowerCase() + "%";
+            spec = spec.and((root, query, cb) -> cb.like(cb.lower(root.get("username")), pattern));
+        }
+
+        if (role != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("role"), role));
+        }
+
+        String prop = "username";
+        if ("role".equalsIgnoreCase(sortBy)) prop = "role";
+
+        Sort.Direction direction = "desc".equalsIgnoreCase(dir) ? Sort.Direction.DESC : Sort.Direction.ASC;
+
+        return userRepository.findAll(spec, Sort.by(direction, prop));
+    }
 
 }

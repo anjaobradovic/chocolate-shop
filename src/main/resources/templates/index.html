@@ -50,6 +50,16 @@
 
 </ul>
 
+<!-- ADMIN dugme: vidljivo samo ako postoji session.loggedUser i role == ADMIN -->
+<div th:if="${session.loggedUser != null and session.loggedUser.role != null and session.loggedUser.role.name() == 'ADMIN'}"
+     style="margin-top: 14px;">
+    <a th:href="@{/admin/users}"
+       style="display:inline-block; padding:10px 14px; border:1px solid #ccc; border-radius:8px; text-decoration:none;"
+       th:text="#{nav.admin.users}">
+        Manage users
+    </a>
+</div>
+
 
 
 

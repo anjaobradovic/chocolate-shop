@@ -1,6 +1,7 @@
 package com.web.chocolateshop.controller;
 
 import com.web.chocolateshop.model.User;
+import com.web.chocolateshop.model.enums.Role;
 import com.web.chocolateshop.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -8,6 +9,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/auth")
@@ -33,7 +36,6 @@ public class AuthController {
             BindingResult bindingResult,
             Model model
     ) {
-
         if (bindingResult.hasErrors()) {
             return "register";
         }
@@ -42,7 +44,7 @@ public class AuthController {
             userService.register(user);
             return "redirect:/auth/register?success";
         } catch (IllegalArgumentException ex) {
-            // Errors
+            // i18n: šaljemo ključ (ili možeš mapirati poruke na ključeve)
             model.addAttribute("error", ex.getMessage());
             return "register";
         }
@@ -60,10 +62,27 @@ public class AuthController {
             HttpSession session,
             Model model
     ) {
-        User loggedUser = userService.login(user.getUsername(), user.getPassword());
+        String username = user.getUsername() == null ? null : user.getUsername().trim();
+        String password = user.getPassword() == null ? null : user.getPassword().trim();
+
+        User loggedUser = userService.login(username, password);
 
         if (loggedUser == null) {
-            model.addAttribute("error", "Wrong username or password");
+            // provjera da li je korisnik blokiran (da prikažemo posebnu poruku)
+            Optional<User> existing = userService.findByUsername(username);
+
+            if (existing.isPresent() && existing.get().isBlocked()) {
+                model.addAttribute("errorKey", "auth.login.blocked");
+            } else {
+                model.addAttribute("errorKey", "auth.login.error");
+            }
+            return "login";
+        }
+
+        // dodatna sigurnost: ako je admin, ok; ako je blocked, svakako ne bi prošao login,
+        // ali neka ostane kao "double check"
+        if (loggedUser.isBlocked()) {
+            model.addAttribute("errorKey", "auth.login.blocked");
             return "login";
         }
 
@@ -77,5 +96,10 @@ public class AuthController {
         return "redirect:/";
     }
 
-
+    // (Opcionalno) helper ako negdje kasnije bude trebalo:
+    private boolean isAdmin(HttpSession session) {
+        Object o = session.getAttribute("loggedUser");
+        if (!(o instanceof User u)) return false;
+        return u.getRole() == Role.ADMIN;
+    }
 }

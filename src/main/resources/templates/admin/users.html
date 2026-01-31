@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title th:text="#{admin.users.title}">Users</title>
+
+  <style>
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    .toolbar { display:flex; gap:12px; flex-wrap:wrap; margin: 12px 0; align-items: end; }
+    .toolbar label { display:block; font-size: 12px; opacity: .8; }
+    .row-actions form { display: inline; margin-right: 6px; }
+    .badge { padding: 2px 8px; border-radius: 999px; border: 1px solid #ccc; font-size: 12px; }
+    .muted { opacity: .7; }
+  </style>
+</head>
+<body>
+
+<h1 th:text="#{admin.users.heading}">User management</h1>
+
+<!-- FILTER + SORT -->
+<form class="toolbar" th:action="@{/admin/users}" method="get">
+  <div>
+    <label th:text="#{admin.users.search.username}">Username</label>
+    <input type="text" name="q" th:value="${q}" th:placeholder="#{admin.users.search.username.placeholder}" />
+  </div>
+
+  <div>
+    <label th:text="#{admin.users.search.role}">Role</label>
+    <select name="role">
+      <!-- All -->
+      <option value="" th:selected="${role == null}" th:text="#{admin.users.role.all}">All</option>
+
+      <!-- Roles -->
+      <option th:each="r : ${roles}"
+              th:value="${r.name()}"
+              th:text="${r.name()}"
+              th:selected="${role != null and role.name() == r.name()}">
+      </option>
+    </select>
+  </div>
+
+  <div>
+    <label th:text="#{admin.users.sort.by}">Sort by</label>
+    <select name="sortBy">
+      <option value="username" th:selected="${sortBy == 'username'}" th:text="#{admin.users.sort.username}">username</option>
+      <option value="role" th:selected="${sortBy == 'role'}" th:text="#{admin.users.sort.role}">role</option>
+    </select>
+  </div>
+
+  <div>
+    <label th:text="#{admin.users.sort.dir}">Direction</label>
+    <select name="dir">
+      <option value="asc" th:selected="${dir == 'asc'}" th:text="#{admin.users.sort.asc}">ASC</option>
+      <option value="desc" th:selected="${dir == 'desc'}" th:text="#{admin.users.sort.desc}">DESC</option>
+    </select>
+  </div>
+
+  <div>
+    <button type="submit" th:text="#{admin.users.apply}">Apply</button>
+    <a th:href="@{/admin/users}" th:text="#{admin.users.reset}">Reset</a>
+  </div>
+</form>
+
+<!-- TABLE -->
+<table>
+  <thead>
+  <tr>
+    <th th:text="#{admin.users.col.name}">Name</th>
+    <th th:text="#{admin.users.col.subname}">Surname</th>
+    <th th:text="#{admin.users.col.username}">Username</th>
+    <th th:text="#{admin.users.col.registration}">Registered</th>
+    <th th:text="#{admin.users.col.role}">Role</th>
+    <th th:text="#{admin.users.col.status}">Status</th>
+    <th th:text="#{admin.users.col.actions}">Actions</th>
+  </tr>
+  </thead>
+
+  <tbody>
+  <tr th:if="${#lists.isEmpty(users)}">
+    <td colspan="7" class="muted" th:text="#{admin.users.empty}">No users found.</td>
+  </tr>
+
+  <tr th:each="u : ${users}">
+    <td th:text="${u.name}">Anja</td>
+    <td th:text="${u.subname}">Obradovic</td>
+    <td th:text="${u.username}">anja</td>
+    <td th:text="${#temporals.format(u.timeOfRegistration, 'yyyy-MM-dd HH:mm')}">2026-01-31 12:00</td>
+
+    <td>
+      <span class="badge" th:text="${u.role}">CUSTOMER</span>
+    </td>
+
+    <td>
+      <span class="badge" th:if="${u.blocked}" th:text="#{admin.users.status.blocked}">BLOCKED</span>
+      <span class="badge" th:if="${!u.blocked}" th:text="#{admin.users.status.active}">ACTIVE</span>
+    </td>
+
+    <td class="row-actions">
+      <!-- Admin ne moze biti blokiran -->
+      <span th:if="${u.role.name() == 'ADMIN'}" class="muted" th:text="#{admin.users.actions.notAllowed}">—</span>
+
+      <!-- BLOCK -->
+      <form th:if="${u.role.name() != 'ADMIN' and !u.blocked}"
+            th:action="@{|/admin/users/${u.id}/block?q=${q}&role=${role != null ? role.name() : ''}&sortBy=${sortBy}&dir=${dir}|}"
+            method="post">
+        <button type="submit" th:text="#{admin.users.actions.block}">Block</button>
+      </form>
+
+      <!-- UNBLOCK -->
+      <form th:if="${u.role.name() != 'ADMIN' and u.blocked}"
+            th:action="@{|/admin/users/${u.id}/unblock?q=${q}&role=${role != null ? role.name() : ''}&sortBy=${sortBy}&dir=${dir}|}"
+            method="post">
+        <button type="submit" th:text="#{admin.users.actions.unblock}">Unblock</button>
+      </form>
+    </td>
+  </tr>
+  </tbody>
+</table>
+
+</body>
+</html>
