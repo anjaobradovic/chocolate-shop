@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chocolate Shop</title>
+
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .toolbar { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin: 14px 0; padding: 12px; border: 1px solid #ddd; border-radius: 10px; }
+    .toolbar label { display:block; font-size: 12px; opacity: .8; margin-bottom: 4px; }
+    .toolbar input, .toolbar select { padding: 8px; border: 1px solid #ccc; border-radius: 8px; min-width: 160px; }
+    .toolbar .small { min-width: 120px; }
+    .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 10px; cursor:pointer; }
+    .btn-primary { background: #111; color: #fff; border-color: #111; }
+    .btn-link { border:none; background:transparent; text-decoration: underline; cursor:pointer; padding: 0; }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
+    .card img { width:100%; height: 180px; object-fit: cover; border-radius: 10px; border: 1px solid #eee; }
+    .muted { opacity: .75; font-size: 13px; }
+    .badge { display:inline-block; padding: 2px 10px; border:1px solid #ddd; border-radius:999px; font-size:12px; margin-left: 8px; }
+    .strike { text-decoration: line-through; opacity: .7; margin-right: 8px; }
+    .price { font-size: 18px; font-weight: 700; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap: 10px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr);} }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr;} .toolbar input, .toolbar select { min-width: 220px; } }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <div class="row">
+    <div>
+      <h1>Chocolate Shop</h1>
+      <div class="muted" th:if="${mode == 'discount'}">Inicijalni prikaz: proizvodi na akciji</div>
+      <div class="muted" th:if="${mode == 'search'}">Rezultati pretrage</div>
+    </div>
+
+    <div th:if="${isAdmin}">
+      <a class="btn btn-primary" th:href="@{/admin/actions}">Definiši akciju</a>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <form th:action="@{/}" method="get" class="toolbar">
+    <div th:if="${isAdmin}">
+      <label>Oznaka (code)</label>
+      <input type="text" name="code" th:value="${criteria.code}" placeholder="npr. CH-001" />
+    </div>
+
+    <div>
+      <label>Naziv proizvoda</label>
+      <input type="text" name="name" th:value="${criteria.name}" placeholder="npr. Milk..." />
+    </div>
+
+    <div>
+      <label>Kategorija</label>
+      <select name="categoryId">
+        <option value="">-- bilo koja --</option>
+        <option th:each="c : ${categories}"
+                th:value="${c.id}"
+                th:text="${c.name}"
+                th:selected="${criteria.categoryId != null and criteria.categoryId == c.id}">
+        </option>
+      </select>
+    </div>
+
+    <div>
+      <label>Fabrika (naziv)</label>
+      <input type="text" name="factoryName" th:value="${criteria.factoryName}" placeholder="npr. Lindt" />
+    </div>
+
+    <div>
+      <label>Min cijena</label>
+      <input class="small" type="number" step="0.01" name="minPrice" th:value="${criteria.minPrice}" />
+    </div>
+
+    <div>
+      <label>Max cijena</label>
+      <input class="small" type="number" step="0.01" name="maxPrice" th:value="${criteria.maxPrice}" />
+    </div>
+
+    <div>
+      <label>Min količina</label>
+      <input class="small" type="number" name="minQty" th:value="${criteria.minQty}" />
+    </div>
+
+    <div>
+      <label>&nbsp;</label>
+      <label style="display:flex; gap:8px; align-items:center;">
+        <input type="checkbox" name="similar" value="true" th:checked="${criteria.similar == true}" />
+        Traži slične proizvode
+      </label>
+      <div class="muted">Slični = ista kategorija (ako je moguće odrediti)</div>
+    </div>
+
+    <div>
+      <label>&nbsp;</label>
+      <button class="btn btn-primary" type="submit">Pretraži</button>
+      <a class="btn" th:href="@{/}">Reset</a>
+    </div>
+  </form>
+
+  <!-- PRODUCTS -->
+  <div th:if="${#lists.isEmpty(products)}" class="muted" style="margin-top:16px;">
+    Nema proizvoda za prikaz.
+  </div>
+
+  <div class="grid" th:if="${!#lists.isEmpty(products)}">
+    <div class="card" th:each="p : ${products}">
+      <img th:src="${p.imageUrl}" alt="product" />
+
+      <div class="row" style="margin-top:10px;">
+        <h3 th:text="${p.name}" style="margin:0;">Naziv</h3>
+        <span class="badge" th:if="${p.isDiscountActive(today)}" th:text="'-' + ${p.discountPercent} + '%'">-10%</span>
+      </div>
+
+      <div class="muted" th:text="${p.factory.name}">Fabrika</div>
+      <div class="muted" th:text="${p.category.name}">Kategorija</div>
+      <div class="muted">Dostupno: <b th:text="${p.quantity}">0</b></div>
+
+      <div style="margin-top:10px;">
+        <span class="strike" th:if="${p.isDiscountActive(today)}" th:text="${p.price}">10</span>
+        <span class="price" th:text="${p.getDiscountedPrice(today)}">9</span>
+      </div>
+
+      <div class="muted" th:if="${p.isDiscountActive(today)}">
+        Važi do: <span th:text="${p.discountUntil}"></span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
