@@ -40,6 +40,11 @@ public class ProductController {
         }
     }
 
+    private boolean isAdmin(HttpSession session) {
+        Object o = session.getAttribute("loggedUser");
+        return (o instanceof User u) && u.getRole() == Role.ADMIN;
+    }
+
     @GetMapping
     public String list(Model model, HttpSession session) {
         requireAdmin(session);
@@ -85,11 +90,21 @@ public class ProductController {
     }
 
     @GetMapping("/{id}")
-    public String details(@PathVariable Long id, Model model) {
-        Product p = productService.getById(id);
-        model.addAttribute("product", p);
-        model.addAttribute("today", LocalDate.now());
+    public String details(@PathVariable Long id, Model model, HttpSession session) {
+        Product product = productService.getById(id);
+        LocalDate today = LocalDate.now();
+
+        Object u = session.getAttribute("loggedUser");
+        model.addAttribute("loggedUser", u);
+        model.addAttribute("isLoggedIn", u instanceof User);
+        model.addAttribute("isAdmin", isAdmin(session));
+
+        model.addAttribute("today", today);
+
+
+        model.addAttribute("product", product);
+        model.addAttribute("p", product);
+
         return "productDetails";
     }
-
 }

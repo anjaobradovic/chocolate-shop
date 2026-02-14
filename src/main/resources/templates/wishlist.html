@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista želja</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .wrap { max-width: 900px; margin: 0 auto; }
+        .btn { padding: 10px 14px; border: 1px solid #333; background: #fff; border-radius: 12px; cursor:pointer; text-decoration:none; display:inline-block; }
+        .msg-ok { color: #0a7a2a; margin: 12px 0; font-weight: 700; }
+        .msg-err { color: #b00020; margin: 12px 0; font-weight: 700; }
+        table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+
+    <a class="btn" th:href="@{/}">← Nazad</a>
+
+    <h1 style="margin-top:16px;">Lista želja ❤</h1>
+
+    <!-- Flash poruke -->
+    <div th:if="${success}" class="msg-ok" th:text="${success}"></div>
+    <div th:if="${error}" class="msg-err" th:text="${error}"></div>
+
+    <div th:if="${#lists.isEmpty(items)}" style="margin-top:12px;">
+        Lista želja je prazna.
+    </div>
+
+    <table th:if="${!#lists.isEmpty(items)}">
+        <thead>
+        <tr>
+            <th>Proizvod</th>
+            <th>Cijena</th>
+            <th>Akcija</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="it : ${items}">
+            <td>
+                <a th:href="@{/products/{id}(id=${it.product.id})}"
+                   th:text="${it.product.name}">Proizvod</a>
+            </td>
+            <td th:text="${it.product.price}">0</td>
+            <td>
+                <form th:action="@{/wishlist/remove}" method="post" style="margin:0;">
+                    <input type="hidden" name="productId" th:value="${it.product.id}">
+                    <button class="btn" type="submit">Ukloni</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Profil</title>
+</head>
+<body>
+
+<a th:href="@{/}">← Home</a>
+<h1>Profil</h1>
+
+<h2>Lista želja</h2>
+
+<div th:if="${#lists.isEmpty(wishlistItems)}">Lista želja je prazna.</div>
+
+<ul th:if="${!#lists.isEmpty(wishlistItems)}">
+  <li th:each="wi : ${wishlistItems}">
+    <a th:href="@{/products/{id}(id=${wi.product.id})}"
+       th:text="${wi.product.name}">Product</a>
+
+    <form th:action="@{/wishlist/remove}" method="post" style="display:inline;">
+      <input type="hidden" name="productId" th:value="${wi.product.id}">
+      <input type="hidden" name="returnTo" value="/profile">
+      <button type="submit">Ukloni</button>
+    </form>
+  </li>
+</ul>
+
+<p>
+  <a th:href="@{/cart}">Idi na korpu</a>
+</p>
+
+</body>
+</html>

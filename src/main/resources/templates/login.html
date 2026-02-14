@@ -1,42 +1,144 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
 <head>
     <meta charset="UTF-8">
     <title th:text="#{auth.login.title}">Login</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa, #e4ecf7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .card {
+            background: #ffffff;
+            padding: 40px;
+            width: 360px;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 14px;
+            margin-bottom: 6px;
+            opacity: 0.8;
+        }
+
+        input {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        input:focus {
+            border-color: #333;
+            outline: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            background: #111;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #333;
+        }
+
+        .alert-error {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #ffe6e6;
+            border: 1px solid #dc3545;
+            color: #721c24;
+            font-size: 14px;
+        }
+
+        .lang-switch {
+            text-align: right;
+            margin-bottom: 15px;
+        }
+
+        .lang-switch button {
+            background: none;
+            border: 1px solid #ccc;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+
+        .lang-switch button:hover {
+            background: #f1f1f1;
+        }
+    </style>
 </head>
 <body>
-<div style="margin-bottom: 12px;">
-    <button type="button" onclick="setLang('sr')">SR</button>
-    <button type="button" onclick="setLang('en')">EN</button>
+
+<div class="card">
+
+    <div class="lang-switch">
+        <button type="button" onclick="setLang('sr')">SR</button>
+        <button type="button" onclick="setLang('en')">EN</button>
+    </div>
+
+    <script>
+        function setLang(lang) {
+            const url = new URL(window.location.href);
+            url.searchParams.set("lang", lang);
+            window.location.href = url.toString();
+        }
+    </script>
+
+    <h2 th:text="#{auth.login.heading}">Login</h2>
+
+    <div th:if="${error}" class="alert-error" th:text="${error}"></div>
+
+    <form th:action="@{/auth/login}" th:object="${user}" method="post">
+
+        <div class="form-group">
+            <label th:text="#{auth.login.username}">Username</label>
+            <input type="text" th:field="*{username}" required>
+        </div>
+
+        <div class="form-group">
+            <label th:text="#{auth.login.password}">Password</label>
+            <input type="password" th:field="*{password}" required>
+        </div>
+
+        <button type="submit" class="btn" th:text="#{auth.login.submit}">
+            Login
+        </button>
+    </form>
+
 </div>
-
-<script>
-    function setLang(lang) {
-        const url = new URL(window.location.href);
-        url.searchParams.set("lang", lang);
-        window.location.href = url.toString();
-    }
-</script>
-
-
-<h2 th:text="#{auth.login.heading}">Login</h2>
-
-<div th:if="${error}" style="color:red;" th:text="${error}"></div>
-
-<form th:action="@{/auth/login}" th:object="${user}" method="post">
-
-    <div>
-        <label th:text="#{auth.login.username}">Username:</label>
-        <input type="text" th:field="*{username}" required>
-    </div>
-
-    <div>
-        <label th:text="#{auth.login.password}">Password:</label>
-        <input type="password" th:field="*{password}" required>
-    </div>
-
-    <button type="submit" th:text="#{auth.login.submit}">Login</button>
-</form>
 
 </body>
 </html>

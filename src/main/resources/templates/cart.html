@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Korpa</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    table { width:100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align:left; vertical-align: top; }
+    .btn { padding: 8px 12px; border: 1px solid #333; background: #fff; border-radius: 10px; cursor:pointer; }
+    .btn-primary { background:#111; color:#fff; border-color:#111; }
+    img { width: 90px; height: 70px; object-fit: cover; border-radius: 10px; border: 1px solid #eee; }
+    .muted { opacity:.75; }
+    .right { text-align:right; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <a class="btn" th:href="@{/}">← Nazad na početnu</a>
+
+  <h1 style="margin-top:14px;">Korpa</h1>
+
+  <div th:if="${cart == null or cart.empty}" class="muted">Korpa je prazna.</div>
+
+  <div th:if="${cart != null and !cart.empty}">
+
+  <table>
+      <thead>
+      <tr>
+        <th>Slika</th>
+        <th>Proizvod</th>
+        <th>Kategorija</th>
+        <th>Fabrika</th>
+        <th class="right">Cijena</th>
+        <th>Količina</th>
+        <th class="right">Ukupno</th>
+        <th>Akcija</th>
+      </tr>
+      </thead>
+
+      <tbody>
+      <tr th:each="it : ${cart.items}">
+        <td>
+          <img th:if="${it.product.imageUrl != null and !#strings.isEmpty(it.product.imageUrl)}"
+               th:src="${it.product.imageUrl}" alt="img"/>
+          <span th:if="${it.product.imageUrl == null or #strings.isEmpty(it.product.imageUrl)}">—</span>
+        </td>
+
+        <td>
+          <a th:href="@{/products/{id}(id=${it.product.id})}" th:text="${it.product.name}">Name</a>
+          <div class="muted" th:if="${it.product.isDiscountActive(today)}">
+            Popust: <span th:text="${it.product.discountPercent}"></span>%
+          </div>
+        </td>
+
+        <td th:text="${it.product.category.name}">Cat</td>
+        <td th:text="${it.product.factory.name}">Factory</td>
+
+        <td class="right" th:text="${it.getUnitPrice(today)}">0</td>
+
+        <td>
+          <form th:action="@{/cart/update}" method="post" style="display:flex; gap:8px; align-items:center;">
+            <input type="hidden" name="productId" th:value="${it.product.id}">
+            <input type="number" name="qty" min="1" th:value="${it.quantity}"
+                   style="width:90px; padding:8px; border-radius:10px; border:1px solid #ccc;">
+            <button class="btn" type="submit">Snimi</button>
+          </form>
+        </td>
+
+        <td class="right" th:text="${it.getTotal(today)}">0</td>
+
+        <td>
+          <form th:action="@{/cart/remove}" method="post">
+            <input type="hidden" name="productId" th:value="${it.product.id}">
+            <button class="btn" type="submit">Obriši</button>
+          </form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+
+    <h2 style="margin-top:16px;">
+      Ukupno: <span th:text="${grandTotal}">0</span>
+    </h2>
+  </div>
+
+</div>
+</body>
+</html>
