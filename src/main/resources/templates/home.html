@@ -114,6 +114,27 @@
       <label>Min količina</label>
       <input class="small" type="number" name="minQty" th:value="${criteria.minQty}" />
     </div>
+    <div>
+      <label>Sortiraj po</label>
+      <select name="sortBy">
+        <option value="">-- bez --</option>
+        <option value="name">Naziv</option>
+        <option value="category">Kategorija</option>
+        <option value="factory">Fabrika</option>
+        <option value="price">Cijena</option>
+        <option value="quantity">Količina</option>
+        <option th:if="${isAdmin}" value="code">Oznaka</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Smjer</label>
+      <select name="dir">
+        <option value="asc">Rastuće</option>
+        <option value="desc">Opadajuće</option>
+      </select>
+    </div>
+
 
     <div>
       <label>&nbsp;</label>

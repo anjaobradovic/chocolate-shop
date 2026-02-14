@@ -1,6 +1,7 @@
 package com.web.chocolateshop.controller;
 
 import com.web.chocolateshop.dto.ProductSearchCriteria;
+import com.web.chocolateshop.model.Product;
 import com.web.chocolateshop.model.User;
 import com.web.chocolateshop.model.enums.Role;
 import com.web.chocolateshop.service.CategoryService;
@@ -50,10 +51,16 @@ public class HomeController {
                         Boolean.TRUE.equals(criteria.getSimilar()) ||
                         (isAdmin && notBlank(criteria.getCode()));
 
-        List<?> products;
+        List<Product> products;
+
         if (!hasSearch) {
             products = productService.findActiveDiscountProducts(today);
             model.addAttribute("mode", "discount");
+
+            // SORT za inicijalni prikaz (akcije)
+            if (notBlank(criteria.getSortBy())) {
+                products = productService.sortInMemory(products, criteria, isAdmin);
+            }
         } else {
             products = productService.search(criteria, isAdmin);
             model.addAttribute("mode", "search");

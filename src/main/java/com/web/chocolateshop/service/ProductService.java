@@ -18,4 +18,8 @@ public interface ProductService {
     // Admin akcije
     Product setDiscount(Long productId, int percent, LocalDate until);
     Product clearDiscount(Long productId);
+    //sort
+    List<Product> sortInMemory(List<Product> list,
+                               ProductSearchCriteria criteria,
+                               boolean isAdmin);
 }
