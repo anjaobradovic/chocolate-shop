@@ -9,4 +9,5 @@ public interface LoyaltyCardDao extends JpaRepository<LoyaltyCard, Long> {
 
     Optional<LoyaltyCard> findByCustomerId(Long customerId);
 
+    boolean existsByCustomerId(Long customerId);
 }

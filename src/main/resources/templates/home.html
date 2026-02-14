@@ -5,22 +5,24 @@
   <title>Chocolate Shop</title>
 
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
+    body { font-family: Arial, sans-serif; margin: 20px; background:#fafafa; }
     .wrap { max-width: 1100px; margin: 0 auto; }
-    .toolbar { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin: 14px 0; padding: 12px; border: 1px solid #ddd; border-radius: 10px; }
+    .toolbar { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin: 14px 0; padding: 14px; border: 1px solid #e8e8e8; border-radius: 14px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.04); }
     .toolbar label { display:block; font-size: 12px; opacity: .8; margin-bottom: 4px; }
-    .toolbar input, .toolbar select { padding: 8px; border: 1px solid #ccc; border-radius: 8px; min-width: 160px; }
+    .toolbar input, .toolbar select { padding: 9px 10px; border: 1px solid #ccc; border-radius: 12px; min-width: 160px; }
     .toolbar .small { min-width: 120px; }
-    .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 10px; cursor:pointer; text-decoration:none; display:inline-block; }
+
+    .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 12px; cursor:pointer; text-decoration:none; display:inline-block; }
     .btn-primary { background: #111; color: #fff; border-color: #111; }
-    .btn-link { border:none; background:transparent; text-decoration: underline; cursor:pointer; padding: 0; }
+    .btn:hover { transform: translateY(-1px); }
+
     .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
-    .card { border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
-    .card img { width:100%; height: 180px; object-fit: cover; border-radius: 10px; border: 1px solid #eee; }
+    .card { border: 1px solid #e8e8e8; border-radius: 14px; padding: 12px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+    .card img { width:100%; height: 180px; object-fit: cover; border-radius: 12px; border: 1px solid #eee; }
     .muted { opacity: .75; font-size: 13px; }
     .badge { display:inline-block; padding: 2px 10px; border:1px solid #ddd; border-radius:999px; font-size:12px; margin-left: 8px; }
     .strike { text-decoration: line-through; opacity: .7; margin-right: 8px; }
-    .price { font-size: 18px; font-weight: 700; }
+    .price { font-size: 18px; font-weight: 800; }
     .row { display:flex; justify-content:space-between; align-items:center; gap: 10px; }
     @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr);} }
     @media (max-width: 600px) { .grid { grid-template-columns: 1fr;} .toolbar input, .toolbar select { min-width: 220px; } }
@@ -30,9 +32,9 @@
 <body>
 <div class="wrap">
 
-  <div class="row">
+  <div class="row" style="margin-bottom:10px;">
     <div>
-      <h1>Chocolate Shop</h1>
+      <h1 style="margin:0;">Chocolate Shop</h1>
       <div class="muted" th:if="${mode == 'discount'}">Inicijalni prikaz: proizvodi na akciji</div>
       <div class="muted" th:if="${mode == 'search'}">Rezultati pretrage</div>
     </div>
@@ -58,15 +60,15 @@
       <!-- ADMIN -->
       <div th:if="${isAdmin}" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <a class="btn" th:href="@{/products/new}">+ Dodaj proizvod</a>
-
         <a class="btn" th:href="@{/categories/new}">+ Kategorija</a>
         <a class="btn" th:href="@{/locations/new}">+ Lokacija</a>
         <a class="btn" th:href="@{/factories/new}">+ Fabrika</a>
 
+        <a class="btn" th:href="@{/loyalty/admin/requests}">Loyalty zahtjevi</a>
+
         <a class="btn btn-primary" th:href="@{/admin/actions}">Definiši akciju</a>
         <a class="btn" th:href="@{/admin/users}">Korisnici</a>
       </div>
-
 
     </div>
   </div>
@@ -114,6 +116,7 @@
       <label>Min količina</label>
       <input class="small" type="number" name="minQty" th:value="${criteria.minQty}" />
     </div>
+
     <div>
       <label>Sortiraj po</label>
       <select name="sortBy">
@@ -134,7 +137,6 @@
         <option value="desc">Opadajuće</option>
       </select>
     </div>
-
 
     <div>
       <label>&nbsp;</label>
@@ -158,9 +160,10 @@
   </div>
 
   <div class="grid" th:if="${!#lists.isEmpty(products)}">
-    <a class="card" th:each="p : ${products}" th:href="@{/products/{id}(id=${p.id})}" style="text-decoration:none; color:inherit; display:block;">
+    <a class="card" th:each="p : ${products}" th:href="@{/products/{id}(id=${p.id})}"
+       style="text-decoration:none; color:inherit; display:block;">
 
-    <img th:src="${p.imageUrl}" alt="product" />
+      <img th:src="${p.imageUrl}" alt="product" />
 
       <div class="row" style="margin-top:10px;">
         <h3 th:text="${p.name}" style="margin:0;">Naziv</h3>
@@ -172,14 +175,18 @@
       <div class="muted">Dostupno: <b th:text="${p.quantity}">0</b></div>
 
       <div style="margin-top:10px;">
-        <span class="strike" th:if="${p.isDiscountActive(today)}" th:text="${p.price}">10</span>
-        <span class="price" th:text="${p.getDiscountedPrice(today)}">9</span>
+        <!-- ✅ 2 decimale -->
+        <span class="strike" th:if="${p.isDiscountActive(today)}"
+              th:text="${#numbers.formatDecimal(p.price, 1, 2)}">10.00</span>
+
+        <span class="price"
+              th:text="${#numbers.formatDecimal(p.getDiscountedPrice(today), 1, 2)}">9.00</span>
       </div>
 
       <div class="muted" th:if="${p.isDiscountActive(today)}">
         Važi do: <span th:text="${p.discountUntil}"></span>
       </div>
-    </div>
+    </a>
   </div>
 
 </div>

@@ -9,6 +9,8 @@ import java.util.List;
 public interface LoyaltyCardRequestDao extends JpaRepository<LoyaltyCardRequest, Long> {
 
     List<LoyaltyCardRequest> findByStatus(LoyaltyRequestStatus status);
+    boolean existsByCustomerIdAndStatus(Long customerId, LoyaltyRequestStatus status);
+
 
     List<LoyaltyCardRequest> findByCustomerId(Long customerId);
 

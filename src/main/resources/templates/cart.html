@@ -4,29 +4,64 @@
   <meta charset="UTF-8" />
   <title>Korpa</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
+    body { font-family: Arial, sans-serif; margin: 20px; background:#fafafa; }
     .wrap { max-width: 1100px; margin: 0 auto; }
-    table { width:100%; border-collapse: collapse; margin-top: 16px; }
-    th, td { border: 1px solid #ddd; padding: 10px; text-align:left; vertical-align: top; }
-    .btn { padding: 8px 12px; border: 1px solid #333; background: #fff; border-radius: 10px; cursor:pointer; }
+
+    .btn { padding: 9px 12px; border: 1px solid #333; background: #fff; border-radius: 12px; cursor:pointer; }
     .btn-primary { background:#111; color:#fff; border-color:#111; }
-    img { width: 90px; height: 70px; object-fit: cover; border-radius: 10px; border: 1px solid #eee; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-danger { border-color:#f1b3b3; background:#fff5f5; }
+
+    img { width: 90px; height: 70px; object-fit: cover; border-radius: 12px; border: 1px solid #eee; }
     .muted { opacity:.75; }
     .right { text-align:right; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    .card { background:#fff; border:1px solid #e8e8e8; border-radius:14px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+
+    table { width:100%; border-collapse: separate; border-spacing: 0; margin-top: 14px; overflow:hidden; border-radius: 14px; }
+    th, td { border-bottom: 1px solid #eee; padding: 12px; text-align:left; vertical-align: top; }
+    th { background:#fcfcfc; font-size:14px; }
+    tr:last-child td { border-bottom: none; }
+
+    input[type="number"] { width: 110px; padding:8px; border-radius:12px; border:1px solid #ccc; }
+
+    .msg { padding:10px 12px; border-radius:12px; margin-top:12px; }
+    .msg-ok { background:#ecfdf5; border:1px solid #34d399; }
+    .msg-err { background:#fef2f2; border:1px solid #f87171; }
+
+    .warn { margin-top:10px; padding:10px 12px; border-radius:12px; background:#fff7ed; border:1px solid #fdba74; display:none; }
+    .okbox { margin-top:10px; padding:10px 12px; border-radius:12px; background:#ecfdf5; border:1px solid #34d399; display:none; }
+
+    .title { margin: 12px 0 0 0; font-size: 38px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+
+    .totals { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin-top:14px; }
+    .totals .big { font-size: 26px; font-weight: 800; }
+    .totals .strike { text-decoration: line-through; opacity:.6; }
+    .badge { display:inline-block; padding: 3px 10px; border:1px solid #ddd; border-radius:999px; font-size:12px; }
   </style>
 </head>
 <body>
 <div class="wrap">
 
-  <a class="btn" th:href="@{/}">← Nazad na početnu</a>
+  <div class="topbar">
+    <a class="btn" th:href="@{/}">← Nazad na početnu</a>
+  </div>
 
-  <h1 style="margin-top:14px;">Korpa</h1>
+  <h1 class="title">Korpa</h1>
 
-  <div th:if="${cart == null or cart.empty}" class="muted">Korpa je prazna.</div>
+  <!-- Flash poruke -->
+  <div th:if="${success}" class="msg msg-ok" th:text="${success}">OK</div>
+  <div th:if="${error}" class="msg msg-err" th:text="${error}">ERR</div>
 
-  <div th:if="${cart != null and !cart.empty}">
+  <div th:if="${cart == null or cart.empty}" class="card muted" style="margin-top:14px;">
+    Korpa je prazna.
+  </div>
 
-  <table>
+  <div th:if="${cart != null and !cart.empty}" class="card" style="margin-top:14px;">
+
+    <table>
       <thead>
       <tr>
         <th>Slika</th>
@@ -49,8 +84,10 @@
         </td>
 
         <td>
-          <a th:href="@{/products/{id}(id=${it.product.id})}" th:text="${it.product.name}">Name</a>
-          <div class="muted" th:if="${it.product.isDiscountActive(today)}">
+          <a th:href="@{/products/{id}(id=${it.product.id})}" th:text="${it.product.name}"
+             style="font-weight:700;">Name</a>
+
+          <div class="muted" th:if="${it.product.isDiscountActive(today)}" style="margin-top:4px;">
             Popust: <span th:text="${it.product.discountPercent}"></span>%
           </div>
         </td>
@@ -58,34 +95,197 @@
         <td th:text="${it.product.category.name}">Cat</td>
         <td th:text="${it.product.factory.name}">Factory</td>
 
-        <td class="right" th:text="${it.getUnitPrice(today)}">0</td>
+        <td class="right" th:text="${#numbers.formatDecimal(it.getUnitPrice(today), 1, 2)}">0.00</td>
 
         <td>
-          <form th:action="@{/cart/update}" method="post" style="display:flex; gap:8px; align-items:center;">
+          <form th:action="@{/cart/update}" method="post" class="row" style="gap:8px;">
             <input type="hidden" name="productId" th:value="${it.product.id}">
-            <input type="number" name="qty" min="1" th:value="${it.quantity}"
-                   style="width:90px; padding:8px; border-radius:10px; border:1px solid #ccc;">
+            <input type="number" name="qty" min="1" th:value="${it.quantity}">
             <button class="btn" type="submit">Snimi</button>
           </form>
         </td>
 
-        <td class="right" th:text="${it.getTotal(today)}">0</td>
+        <td class="right" th:text="${#numbers.formatDecimal(it.getTotal(today), 1, 2)}">0.00</td>
 
         <td>
           <form th:action="@{/cart/remove}" method="post">
             <input type="hidden" name="productId" th:value="${it.product.id}">
-            <button class="btn" type="submit">Obriši</button>
+            <button class="btn btn-danger" type="submit">Obriši</button>
           </form>
         </td>
       </tr>
       </tbody>
     </table>
 
-    <h2 style="margin-top:16px;">
-      Ukupno: <span th:text="${grandTotal}">0</span>
-    </h2>
+    <!-- totals -->
+    <div class="totals"
+         id="totalsBox"
+         th:attr="data-grand=${grandTotal},
+                  data-hascard=${hasCard},
+                  data-cardpoints=${cardPoints}">
+      <div class="big">
+        Ukupno:
+        <span id="originalTotal" th:text="${#numbers.formatDecimal(grandTotal, 1, 2)}">0.00</span>
+      </div>
+
+      <div id="discountBadge" class="badge" style="display:none;"></div>
+
+      <div id="afterBox" style="display:none;">
+        <span class="muted">Poslije popusta:</span>
+        <span class="big" id="afterTotal">0.00</span>
+      </div>
+    </div>
+
+    <!-- Warning / OK -->
+    <div id="warnBox" class="warn"></div>
+    <div id="okBox" class="okbox"></div>
+
+    <!-- Loyalty + kupovina -->
+    <div style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">
+
+      <div th:if="${isLoggedIn and hasCard}" class="muted">
+        Loyalty bodovi: <b th:text="${cardPoints}">0</b> • Max 10 bodova po kupovini • 1 bod = 5% popusta
+      </div>
+
+      <div class="row">
+        <label class="muted">Iskoristi bodove (0–10):</label>
+
+        <input id="pointsInput" type="number" name="points" min="0" max="10" value="0"
+               th:disabled="${!isLoggedIn or !hasCard}">
+
+        <!-- ✅ APPLY (samo UI preview) -->
+        <button class="btn" type="button" id="applyBtn"
+                th:disabled="${!isLoggedIn}">
+          Primijeni
+        </button>
+
+        <form th:action="@{/cart/checkout}" method="post" style="margin:0;">
+          <!-- backend i dalje koristi ovo polje kad budeš spremna -->
+          <input type="hidden" name="points" id="pointsHidden" value="0">
+          <button class="btn btn-primary" type="submit"
+                  th:disabled="${!isLoggedIn}">
+            Kupi sve iz korpe
+          </button>
+        </form>
+
+        <span th:if="${isLoggedIn and !hasCard}" class="muted">
+          Nemaš loyalty karticu — možeš kupiti bez popusta ili poslati zahtjev.
+        </span>
+
+        <span th:if="${!isLoggedIn}" class="muted">
+          (Prijavi se da bi kupila.)
+        </span>
+      </div>
+
+      <!-- Zatraži karticu -->
+      <div th:if="${isLoggedIn and !isAdmin and !hasCard}" class="muted">
+
+        <div th:if="${hasPendingRequest}">
+          Zahtjev za loyalty karticu je poslat i čeka odobrenje admina ⏳
+        </div>
+
+        <form th:unless="${hasPendingRequest}"
+              th:action="@{/loyalty/request}" method="post">
+          <button class="btn" type="submit">Zatraži loyalty karticu</button>
+        </form>
+
+      </div>
+
+      <form th:action="@{/cart/clear}" method="post">
+        <button class="btn" type="submit">Isprazni korpu</button>
+      </form>
+
+    </div>
+
   </div>
 
 </div>
+
+<script>
+  (function () {
+    const totalsBox = document.getElementById("totalsBox");
+    if (!totalsBox) return;
+
+    const nf = new Intl.NumberFormat("sr-RS", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const grand = Number(totalsBox.dataset.grand || 0);
+    const hasCard = String(totalsBox.dataset.hascard) === "true";
+    const cardPoints = Number(totalsBox.dataset.cardpoints || 0);
+
+    const pointsInput = document.getElementById("pointsInput");
+    const pointsHidden = document.getElementById("pointsHidden");
+    const applyBtn = document.getElementById("applyBtn");
+
+    const warnBox = document.getElementById("warnBox");
+    const okBox = document.getElementById("okBox");
+
+    const afterBox = document.getElementById("afterBox");
+    const afterTotal = document.getElementById("afterTotal");
+    const badge = document.getElementById("discountBadge");
+
+    function showWarn(msg) {
+      warnBox.textContent = msg;
+      warnBox.style.display = "block";
+      okBox.style.display = "none";
+    }
+
+    function showOk(msg) {
+      okBox.textContent = msg;
+      okBox.style.display = "block";
+      warnBox.style.display = "none";
+    }
+
+    function resetPreview() {
+      afterBox.style.display = "none";
+      badge.style.display = "none";
+      warnBox.style.display = "none";
+      okBox.style.display = "none";
+    }
+
+    applyBtn?.addEventListener("click", () => {
+      resetPreview();
+
+      let pts = Number(pointsInput?.value || 0);
+      if (isNaN(pts) || pts < 0) pts = 0;
+      if (pts > 10) pts = 10;
+
+      // snimi za checkout hidden (da backend kasnije može da pokupi)
+      if (pointsHidden) pointsHidden.value = String(pts);
+
+      if (!hasCard) {
+        showWarn("Nemaš loyalty karticu. Ne možeš primijeniti bodove (pošalji zahtjev ili kupi bez popusta).");
+        return;
+      }
+
+      if (pts === 0) {
+        showWarn("Unesi broj bodova (1–10) da bi se primijenio popust.");
+        return;
+      }
+
+      if (pts > cardPoints) {
+        showWarn(`Nemaš dovoljno bodova. Imaš ${cardPoints}, pokušavaš da iskoristiš ${pts}.`);
+        return;
+      }
+
+      // 1 bod = 5% popusta, max 10 bodova = 50%
+      const discountPercent = pts * 5;
+      const discountRate = discountPercent / 100;
+
+      const newTotal = grand * (1 - discountRate);
+
+      badge.textContent = `Primijenjeno: -${discountPercent}% (${pts} bodova)`;
+      badge.style.display = "inline-block";
+
+      afterTotal.textContent = nf.format(newTotal);
+      afterBox.style.display = "inline-block";
+
+      showOk("Popust je primijenjen (preview). Klikni “Kupi sve iz korpe” da završiš kupovinu.");
+    });
+
+    // ako mijenja input, skloni preview
+    pointsInput?.addEventListener("input", resetPreview);
+  })();
+</script>
+
 </body>
 </html>

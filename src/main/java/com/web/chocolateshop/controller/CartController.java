@@ -1,11 +1,12 @@
 package com.web.chocolateshop.controller;
 
-import com.web.chocolateshop.model.Cart;
 import com.web.chocolateshop.config.SessionKeys;
-import com.web.chocolateshop.model.CartItem;
-import com.web.chocolateshop.model.Product;
-import com.web.chocolateshop.model.User;
+import com.web.chocolateshop.dao.LoyaltyCardDao;
+import com.web.chocolateshop.dao.LoyaltyCardRequestDao;
+import com.web.chocolateshop.model.*;
+import com.web.chocolateshop.model.enums.LoyaltyRequestStatus;
 import com.web.chocolateshop.model.enums.Role;
+import com.web.chocolateshop.service.OrderService;
 import com.web.chocolateshop.service.ProductService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -14,15 +15,25 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/cart")
 public class CartController {
 
     private final ProductService productService;
+    private final OrderService orderService;
+    private final LoyaltyCardDao loyaltyCardDao;
+    private final LoyaltyCardRequestDao loyaltyCardRequestDao;
 
-    public CartController(ProductService productService) {
+    public CartController(ProductService productService,
+                          OrderService orderService,
+                          LoyaltyCardDao loyaltyCardDao,
+                          LoyaltyCardRequestDao loyaltyCardRequestDao) {
         this.productService = productService;
+        this.orderService = orderService;
+        this.loyaltyCardDao = loyaltyCardDao;
+        this.loyaltyCardRequestDao = loyaltyCardRequestDao;
     }
 
     private Cart getOrCreateCart(HttpSession session) {
@@ -49,7 +60,7 @@ public class CartController {
         Cart cart = getOrCreateCart(session);
         LocalDate today = LocalDate.now();
 
-        // reload products (ako ti treba)
+        // refresh proizvoda (da cena/popust/qty budu sveži)
         for (CartItem it : cart.getItems()) {
             if (it.getProduct() != null && it.getProduct().getId() != null) {
                 Product fresh = productService.getById(it.getProduct().getId());
@@ -65,6 +76,27 @@ public class CartController {
         model.addAttribute("loggedUser", logged);
         model.addAttribute("isLoggedIn", logged != null);
         model.addAttribute("isAdmin", isAdmin(session));
+
+        // ===== Loyalty stanje =====
+        boolean hasCard = false;
+        int cardPoints = 0;
+        boolean hasPendingRequest = false;
+
+        if (logged != null) {
+            Optional<LoyaltyCard> cardOpt = loyaltyCardDao.findByCustomerId(logged.getId());
+            if (cardOpt.isPresent() && cardOpt.get().isActive()) {
+                hasCard = true;
+                cardPoints = cardOpt.get().getPoints();
+            } else {
+                hasPendingRequest = loyaltyCardRequestDao.existsByCustomerIdAndStatus(
+                        logged.getId(), LoyaltyRequestStatus.PENDING
+                );
+            }
+        }
+
+        model.addAttribute("hasCard", hasCard);
+        model.addAttribute("cardPoints", cardPoints);
+        model.addAttribute("hasPendingRequest", hasPendingRequest);
 
         return "cart";
     }
@@ -93,8 +125,7 @@ public class CartController {
         Product product = productService.getById(productId);
 
         int already = cart.getQty(productId);
-        Integer pq = product.getQuantity();
-        int stock = (pq == null) ? 0 : pq;
+        int stock = product.getQuantity();
 
         if (already + q > stock) {
             ra.addFlashAttribute("error",
@@ -120,8 +151,7 @@ public class CartController {
         if (q < 1) q = 1;
 
         Product product = productService.getById(productId);
-        Integer pq = product.getQuantity();
-        int stock = (pq == null) ? 0 : pq;
+        int stock = product.getQuantity();
 
         if (q > stock) {
             ra.addFlashAttribute("error", "Na stanju je samo " + stock + " kom.");
@@ -146,13 +176,47 @@ public class CartController {
     }
 
     @PostMapping("/clear")
-    public String clear(HttpSession session,
-                        RedirectAttributes ra) {
-
+    public String clear(HttpSession session, RedirectAttributes ra) {
         Cart cart = getOrCreateCart(session);
         cart.clear();
 
         ra.addFlashAttribute("success", "Korpa je ispražnjena 🧹");
         return "redirect:/cart";
+    }
+
+    // ===== Checkout =====
+    @PostMapping("/checkout")
+    public String checkout(@RequestParam(name = "points", defaultValue = "0") Integer points,
+                           HttpSession session,
+                           RedirectAttributes ra) {
+
+        User logged = getLoggedUser(session);
+        if (logged == null) {
+            session.setAttribute(SessionKeys.AFTER_LOGIN_REDIRECT, "/cart");
+            return "redirect:/auth/login";
+        }
+
+        Cart cart = getOrCreateCart(session);
+        if (cart.isEmpty()) {
+            ra.addFlashAttribute("error", "Korpa je prazna.");
+            return "redirect:/cart";
+        }
+
+        int pts = (points == null) ? 0 : points;
+        if (pts < 0) pts = 0;
+        if (pts > 10) pts = 10;
+
+        Order created = orderService.checkout(logged, cart, pts);
+
+        if (created == null) {
+            ra.addFlashAttribute("error", "Kupovina nije uspela. Proveri korpu i pokušaj ponovo.");
+            return "redirect:/cart";
+        }
+
+        cart.clear();
+        session.setAttribute(SessionKeys.CART, cart);
+
+        ra.addFlashAttribute("success", "Kupovina uspešna ✅");
+        return "redirect:/orders/" + created.getId();
     }
 }
