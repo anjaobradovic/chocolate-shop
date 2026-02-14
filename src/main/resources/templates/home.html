@@ -158,8 +158,9 @@
   </div>
 
   <div class="grid" th:if="${!#lists.isEmpty(products)}">
-    <div class="card" th:each="p : ${products}">
-      <img th:src="${p.imageUrl}" alt="product" />
+    <a class="card" th:each="p : ${products}" th:href="@{/products/{id}(id=${p.id})}" style="text-decoration:none; color:inherit; display:block;">
+
+    <img th:src="${p.imageUrl}" alt="product" />
 
       <div class="row" style="margin-top:10px;">
         <h3 th:text="${p.name}" style="margin:0;">Naziv</h3>

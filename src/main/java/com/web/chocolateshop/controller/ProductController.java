@@ -15,6 +15,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+
 @Controller
 @RequestMapping("/products")
 public class ProductController {
@@ -81,4 +83,13 @@ public class ProductController {
             return "productsForm";
         }
     }
+
+    @GetMapping("/{id}")
+    public String details(@PathVariable Long id, Model model) {
+        Product p = productService.getById(id);
+        model.addAttribute("product", p);
+        model.addAttribute("today", LocalDate.now());
+        return "productDetails";
+    }
+
 }
