@@ -9,9 +9,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ProductDao extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
-
     boolean existsByNameIgnoreCase(String name);
-
+    boolean existsByCodeIgnoreCase(String code);
     Optional<Product> findFirstByNameIgnoreCase(String name);
 
     @Query("""

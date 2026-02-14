@@ -11,7 +11,7 @@
     .toolbar label { display:block; font-size: 12px; opacity: .8; margin-bottom: 4px; }
     .toolbar input, .toolbar select { padding: 8px; border: 1px solid #ccc; border-radius: 8px; min-width: 160px; }
     .toolbar .small { min-width: 120px; }
-    .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 10px; cursor:pointer; }
+    .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 10px; cursor:pointer; text-decoration:none; display:inline-block; }
     .btn-primary { background: #111; color: #fff; border-color: #111; }
     .btn-link { border:none; background:transparent; text-decoration: underline; cursor:pointer; padding: 0; }
     .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
@@ -37,8 +37,37 @@
       <div class="muted" th:if="${mode == 'search'}">Rezultati pretrage</div>
     </div>
 
-    <div th:if="${isAdmin}">
-      <a class="btn btn-primary" th:href="@{/admin/actions}">Definiši akciju</a>
+    <!-- TOP RIGHT ACTIONS -->
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+
+      <!-- GUEST -->
+      <div th:if="${!isLoggedIn}">
+        <a class="btn" th:href="@{/auth/login}">Prijava</a>
+        <a class="btn btn-primary" th:href="@{/auth/register}">Registracija</a>
+      </div>
+
+      <!-- LOGGED IN -->
+      <div th:if="${isLoggedIn}" style="display:flex; gap:10px; align-items:center;">
+        <span class="muted" th:text="'Zdravo, ' + ${loggedUser.username} + '!'">Zdravo!</span>
+
+        <form th:action="@{/auth/logout}" method="post" style="margin:0;">
+          <button class="btn" type="submit">Odjava</button>
+        </form>
+      </div>
+
+      <!-- ADMIN -->
+      <div th:if="${isAdmin}" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <a class="btn" th:href="@{/products/new}">+ Dodaj proizvod</a>
+
+        <a class="btn" th:href="@{/categories/new}">+ Kategorija</a>
+        <a class="btn" th:href="@{/locations/new}">+ Lokacija</a>
+        <a class="btn" th:href="@{/factories/new}">+ Fabrika</a>
+
+        <a class="btn btn-primary" th:href="@{/admin/actions}">Definiši akciju</a>
+        <a class="btn" th:href="@{/admin/users}">Korisnici</a>
+      </div>
+
+
     </div>
   </div>
 

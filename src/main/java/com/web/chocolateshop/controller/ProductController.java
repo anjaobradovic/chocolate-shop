@@ -3,13 +3,17 @@ package com.web.chocolateshop.controller;
 import com.web.chocolateshop.model.Category;
 import com.web.chocolateshop.model.Factory;
 import com.web.chocolateshop.model.Product;
+import com.web.chocolateshop.model.User;
+import com.web.chocolateshop.model.enums.Role;
 import com.web.chocolateshop.service.CategoryService;
-import com.web.chocolateshop.service.FactoryService; // pretpostavka: već imaš
+import com.web.chocolateshop.service.FactoryService;
 import com.web.chocolateshop.service.ProductService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @Controller
 @RequestMapping("/products")
@@ -27,16 +31,23 @@ public class ProductController {
         this.factoryService = factoryService;
     }
 
+    private void requireAdmin(HttpSession session) {
+        Object o = session.getAttribute("loggedUser");
+        if (!(o instanceof User u) || u.getRole() != Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+    }
+
     @GetMapping
-    public String list(Model model) {
+    public String list(Model model, HttpSession session) {
+        requireAdmin(session);
         model.addAttribute("products", productService.findAll());
         return "productsList";
     }
 
     @GetMapping("/new")
     public String createForm(Model model, HttpSession session) {
-        // samo ulogovani mogu da kreiraju:
-        // if (session.getAttribute("loggedUser") == null) return "redirect:/auth/login";
+        requireAdmin(session);
 
         model.addAttribute("product", new Product());
         model.addAttribute("categories", categoryService.findAll());
@@ -48,27 +59,26 @@ public class ProductController {
     public String create(@ModelAttribute Product product,
                          @RequestParam("categoryId") Long categoryId,
                          @RequestParam("factoryId") Long factoryId,
+                         HttpSession session,
                          Model model) {
 
+        requireAdmin(session);
+
         try {
-            Category category = categoryService.getById(categoryId); // ili findOne ako ti je tako u CategoryService
+            Category category = categoryService.getById(categoryId);
             Factory factory = factoryService.findOne(factoryId);
 
             product.setCategory(category);
             product.setFactory(factory);
 
             productService.create(product);
-            return "redirect:/products"; // ili "/" ako hoces na pocetnu
+            return "redirect:/";
 
         } catch (RuntimeException ex) {
             model.addAttribute("error", ex.getMessage());
             model.addAttribute("categories", categoryService.findAll());
             model.addAttribute("factories", factoryService.findAll());
-            return "productForm";
+            return "productsForm";
         }
     }
-
 }
-
-
-

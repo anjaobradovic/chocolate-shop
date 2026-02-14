@@ -8,7 +8,8 @@ import com.web.chocolateshop.service.ProductService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -34,7 +35,11 @@ public class HomeController {
         boolean isAdmin = isAdmin(session);
         LocalDate today = LocalDate.now();
 
-        // da li je korisnik inicirao pretragu? (ako je bilo koji parametar unesen)
+        Object u = session.getAttribute("loggedUser");
+        model.addAttribute("loggedUser", u);
+        model.addAttribute("isLoggedIn", u instanceof User);
+        model.addAttribute("isAdmin", isAdmin);
+
         boolean hasSearch =
                 notBlank(criteria.getName()) ||
                         criteria.getCategoryId() != null ||
@@ -57,7 +62,6 @@ public class HomeController {
         model.addAttribute("products", products);
         model.addAttribute("today", today);
         model.addAttribute("categories", categoryService.findAll());
-        model.addAttribute("isAdmin", isAdmin);
 
         return "home";
     }

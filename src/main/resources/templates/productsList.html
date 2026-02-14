@@ -21,7 +21,7 @@
 
 <h1 th:text="#{products.heading.list}">All products</h1>
 
-<p>
+<p th:if="${session.loggedUser != null and session.loggedUser.role.name() == 'ADMIN'}">
   <a th:href="@{/products/new}" th:text="#{products.addNew}">+ Add new product</a>
 </p>
 

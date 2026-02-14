@@ -33,11 +33,33 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     public Product create(Product product) {
+
+        if (product.getCode() != null && !product.getCode().isBlank()) {
+            product.setCode(product.getCode().trim());
+            if (productDao.existsByCodeIgnoreCase(product.getCode())) {
+                throw new RuntimeException("Product with same code already exists");
+            }
+        }
+
         if (productDao.existsByNameIgnoreCase(product.getName())) {
             throw new RuntimeException("Product with same name already exists");
         }
+
+        // discount validation (ako se unese bilo šta od toga)
+        if (product.getDiscountPercent() != null || product.getDiscountUntil() != null) {
+            if (product.getDiscountPercent() == null || product.getDiscountUntil() == null) {
+                throw new RuntimeException("Ako postavljaš akciju, moraš unijeti i procenat i datum važenja.");
+            }
+            int p = product.getDiscountPercent();
+            if (p < 1 || p > 100) throw new RuntimeException("Popust mora biti 1-100.");
+            if (product.getDiscountUntil().isBefore(LocalDate.now())) {
+                throw new RuntimeException("Akcija ne može važiti u prošlosti.");
+            }
+        }
+
         return productDao.save(product);
     }
+
 
     @Override
     public List<Product> findActiveDiscountProducts(LocalDate today) {

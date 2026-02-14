@@ -1,7 +1,7 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<!doctype html>
+<html lang="sr" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8"/>
   <title th:text="#{product.form.title}">Product form</title>
 </head>
 <body>
@@ -23,13 +23,16 @@
   Kreiraj novi proizvod
 </h1>
 
-
 <div th:if="${error}" style="color:red; margin-bottom: 10px;" th:text="${error}"></div>
 
-<form th:object="${product}"
-      method="post"
-      th:action="@{/products}"
->
+<form th:object="${product}" method="post" th:action="@{/products}">
+
+  <!-- CODE -->
+  <div>
+    <label>Oznaka (code)</label>
+    <input type="text" th:field="*{code}" maxlength="60" placeholder="npr. CH-001">
+  </div>
+
   <div>
     <label th:text="#{product.fields.name}">Name</label>
     <input type="text" th:field="*{name}" required maxlength="100">
@@ -59,28 +62,55 @@
     <label th:text="#{product.fields.category}">Category</label>
     <select name="categoryId" required>
       <option value="" th:text="#{common.choose}">-- choose --</option>
-      <option th:each="c : ${categories}"
-              th:value="${c.id}"
-              th:text="${c.name}">
-      </option>
+      <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
     </select>
-    <a th:href="@{/categories/new}" th:text="#{category.addNew}">+ Add category</a>
   </div>
 
   <div>
     <label th:text="#{product.fields.factory}">Factory</label>
     <select name="factoryId" required>
       <option value="" th:text="#{common.choose}">-- choose --</option>
-      <option th:each="f : ${factories}"
-              th:value="${f.id}"
-              th:text="${f.name}">
-      </option>
+      <option th:each="f : ${factories}" th:value="${f.id}" th:text="${f.name}"></option>
     </select>
   </div>
 
+  <!-- DISCOUNT BOX -->
+  <div style="margin-top:12px; padding:12px; border:1px solid #ddd; border-radius:12px;">
+    <label style="display:flex; gap:8px; align-items:center;">
+      <input type="checkbox" id="discountToggle" onchange="toggleDiscount()">
+      Postavi akciju (popust) odmah
+    </label>
+
+    <div id="discountBox" style="display:none; margin-top:10px;">
+      <div>
+        <label>Popust % (1-100)</label>
+        <input type="number" min="1" max="100" th:field="*{discountPercent}">
+      </div>
+
+      <div>
+        <label>Važi do</label>
+        <input type="date" th:field="*{discountUntil}">
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleDiscount(){
+      const box = document.getElementById("discountBox");
+      const on = document.getElementById("discountToggle").checked;
+      box.style.display = on ? "block" : "none";
+      if(!on){
+        const dp = document.querySelector('[name="discountPercent"]');
+        const du = document.querySelector('[name="discountUntil"]');
+        if(dp) dp.value = "";
+        if(du) du.value = "";
+      }
+    }
+  </script>
+
   <br/>
   <button type="submit" th:text="#{common.save}">Save</button>
-  <a th:href="@{/products}" th:text="#{common.cancel}">Cancel</a>
+  <a th:href="@{/}" th:text="#{common.cancel}">Cancel</a>
 </form>
 
 </body>
