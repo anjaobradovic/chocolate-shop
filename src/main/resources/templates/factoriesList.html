@@ -6,6 +6,7 @@
 </head>
 <body>
 
+<!-- Language switch -->
 <div style="margin-bottom: 12px;">
     <button type="button" onclick="setLang('sr')">SR</button>
     <button type="button" onclick="setLang('en')">EN</button>
@@ -14,7 +15,6 @@
 <script>
     function setLang(lang) {
         const url = new URL(window.location.href);
-        url.searchParams.set("lang", lang);
         url.searchParams.set("lang", lang);
         window.location.href = url.toString();
     }
@@ -26,13 +26,15 @@
     <a th:href="@{/factories/new}" th:text="#{factories.addNew}">+ Add new factory</a>
 </p>
 
-<table border="1" cellpadding="8" cellspacing="0">
+<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;">
     <thead>
     <tr>
         <th th:text="#{common.id}">ID</th>
         <th th:text="#{common.name}">Name</th>
         <th th:text="#{factory.fields.tin}">TIN</th>
         <th th:text="#{factory.fields.location}">Location</th>
+        <!-- ✅ NOVO -->
+        <th th:text="#{factory.fields.image}">Image</th>
         <th th:text="#{common.actions}">Actions</th>
     </tr>
     </thead>
@@ -54,7 +56,20 @@
             </span>
         </td>
 
-        <td>
+        <!-- ✅ Slika -->
+        <td style="text-align:center; min-width:110px;">
+            <img th:if="${f.imageUrl != null and !#strings.isEmpty(f.imageUrl)}"
+                 th:src="${f.imageUrl}"
+                 th:alt="${f.name}"
+                 style="width:90px; height:55px; object-fit:cover; border-radius:8px; border:1px solid #ddd;">
+            <span th:unless="${f.imageUrl != null and !#strings.isEmpty(f.imageUrl)}"
+                  th:text="#{common.notAvailable}">
+                N/A
+            </span>
+        </td>
+
+        <!-- Akcije -->
+        <td style="white-space:nowrap;">
             <a th:href="@{/factories/{id}(id=${f.id})}" th:text="#{common.view}">View</a>
             &nbsp;|&nbsp;
             <a th:href="@{/factories/{id}/edit(id=${f.id})}" th:text="#{common.edit}">Edit</a>
@@ -71,12 +86,13 @@
                 </button>
             </form>
         </td>
-
     </tr>
     </tbody>
 </table>
 
-<a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
+<p style="margin-top: 12px;">
+    <a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
+</p>
 
 <script>
     document.querySelectorAll(".js-confirm").forEach(btn => {

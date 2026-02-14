@@ -31,10 +31,9 @@
      th:text="${error}">
 </div>
 
-<!-- CREATE -->
-<form th:if="${factory.id == null}"
-      th:object="${factory}"
-      th:action="@{/factories}"
+<!-- SINGLE FORM (radi i za create i za edit) -->
+<form th:object="${factory}"
+      th:action="${factory.id == null} ? @{/factories} : @{/factories/{id}(id=${factory.id})}"
       method="post">
 
     <p>
@@ -53,44 +52,22 @@
                pattern="[0-9]+">
     </p>
 
+    <!-- ✅ NOVO: Image URL (i za create i za edit) -->
     <p>
-        <label th:text="#{factory.fields.location}">Location</label><br>
-        <select name="locationId" required>
-            <option value="" th:text="#{common.select}">-- select --</option>
-            <option th:each="l : ${locations}"
-                    th:value="${l.id}"
-                    th:text="${l.town + ', ' + l.country}">
-            </option>
-        </select>
+        <label th:text="#{factory.fields.imageUrl}">Image URL</label><br>
+        <input type="url"
+               th:field="*{imageUrl}"
+               placeholder="https://..."
+               maxlength="500">
     </p>
 
-    <p>
-        <button type="submit" th:text="#{common.save}">Save</button>
-        <a th:href="@{/factories}" th:text="#{common.cancel}">Cancel</a>
-    </p>
-</form>
-
-<!-- EDIT -->
-<form th:if="${factory.id != null}"
-      th:object="${factory}"
-      th:action="@{/factories/{id}(id=${factory.id})}"
-      method="post">
-
-    <p>
-        <label th:text="#{common.name}">Name</label><br>
-        <input type="text"
-               th:field="*{name}"
-               required>
-    </p>
-
-    <p>
-        <label th:text="#{factory.fields.tin}">TIN</label><br>
-        <input type="text"
-               th:field="*{tin}"
-               required
-               inputmode="numeric"
-               pattern="[0-9]+">
-    </p>
+    <!-- (opciono) preview ako je upisan url -->
+    <div th:if="${factory.imageUrl != null and !#strings.isEmpty(factory.imageUrl)}"
+         style="margin-bottom: 12px;">
+        <img th:src="${factory.imageUrl}"
+             th:alt="${factory.name}"
+             style="width:160px; height:100px; object-fit:cover; border-radius:8px; border:1px solid #ddd;">
+    </div>
 
     <p>
         <label th:text="#{factory.fields.location}">Location</label><br>

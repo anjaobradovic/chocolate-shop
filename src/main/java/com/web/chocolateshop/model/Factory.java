@@ -18,22 +18,27 @@ public class Factory {
     private int tin;
 
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     @ManyToOne
     @JoinColumn(name = "location_id", nullable = false)
     private Location location;
 
     public Factory() {}
 
-    public Factory(String name, int tin, Location location) {
+    public Factory(String name, int tin, String imageUrl, Location location) {
         this.name = name;
         this.tin = tin;
+        this.imageUrl = imageUrl;
         this.location = location;
     }
 
-    public Factory(Long id, String name, int tin, Location location) {
+    public Factory(Long id, String name, int tin, String imageUrl, Location location) {
         this.id = id;
         this.name = name;
         this.tin = tin;
+        this.imageUrl = imageUrl;
         this.location = location;
     }
 
@@ -59,12 +64,16 @@ public class Factory {
     public int getTin() { return tin; }
     public void setTin(int tin) { this.tin = tin; }
 
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
     public Location getLocation() { return location; }
     public void setLocation(Location location) { this.location = location; }
 
     @Override
     public String toString() {
         return "Factory [id=" + id + ", name=" + name + ", tin=" + tin +
+                ", imageUrl=" + imageUrl +
                 ", location=" + (location != null ? location.getId() : null) + "]";
     }
 }
