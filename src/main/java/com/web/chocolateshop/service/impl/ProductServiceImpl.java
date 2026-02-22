@@ -227,4 +227,9 @@ public class ProductServiceImpl implements ProductService {
 
         return list.stream().sorted(comparator).toList();
     }
+
+    @Override
+    public Product getByIdWithCategoryAndFactory(Long id) {
+        return productDao.findByIdWithCategoryAndFactory(id).orElse(null);
+    }
 }

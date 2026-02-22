@@ -30,10 +30,14 @@ public class Order {
     private BigDecimal subtotal = BigDecimal.ZERO;
 
     @Column(name = "discount_percent", nullable = false)
-    private Integer discountPercent = 0; // npr. 0..50
+    private Integer discountPercent = 0; // 0..50
 
     @Column(name = "points_used", nullable = false)
-    private Integer pointsUsed = 0;
+    private Integer pointsUsed = 0; // 0..10
+
+    // ✅ NOVO: bodovi koje je kupac zaradio ovom kupovinom
+    @Column(name = "points_earned", nullable = false)
+    private Integer pointsEarned = 0;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
@@ -59,6 +63,9 @@ public class Order {
 
     public Integer getPointsUsed() { return pointsUsed; }
     public void setPointsUsed(Integer pointsUsed) { this.pointsUsed = pointsUsed; }
+
+    public Integer getPointsEarned() { return pointsEarned; }
+    public void setPointsEarned(Integer pointsEarned) { this.pointsEarned = pointsEarned; }
 
     public BigDecimal getTotal() { return total; }
     public void setTotal(BigDecimal total) { this.total = total; }

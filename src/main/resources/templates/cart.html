@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <title>Korpa</title>
+
   <style>
     body { font-family: Arial, sans-serif; margin: 20px; background:#fafafa; }
     .wrap { max-width: 1100px; margin: 0 auto; }
@@ -31,6 +32,7 @@
     .note { padding:10px 12px; border-radius: 12px; border:1px dashed #ddd; background:#fff; }
   </style>
 </head>
+
 <body>
 <div class="wrap">
 
@@ -67,50 +69,65 @@
 
       <tbody>
       <tr th:each="it : ${cart.items}">
+
+        <!-- Slika -->
         <td>
-          <img th:if="${it.product.imageUrl != null and !#strings.isEmpty(it.product.imageUrl)}"
+          <img th:if="${it.product != null and it.product.imageUrl != null and !#strings.isEmpty(it.product.imageUrl)}"
                th:src="${it.product.imageUrl}" alt="img"/>
-          <span th:if="${it.product.imageUrl == null or #strings.isEmpty(it.product.imageUrl)}">—</span>
+          <span th:if="${it.product == null or it.product.imageUrl == null or #strings.isEmpty(it.product.imageUrl)}">—</span>
         </td>
 
+        <!-- Naziv -->
         <td>
-          <a th:href="@{/products/{id}(id=${it.product.id})}"
+          <a th:if="${it.product != null}"
+             th:href="@{/products/{id}(id=${it.product.id})}"
              th:text="${it.product.name}"
              style="font-weight:700; text-decoration:none;">Name</a>
 
-          <div class="muted" th:if="${it.product.isDiscountActive(today)}">
+          <span th:if="${it.product == null}" class="muted">Proizvod nije dostupan</span>
+
+          <div class="muted" th:if="${it.product != null and it.product.isDiscountActive(today)}">
             Popust: <b><span th:text="${it.product.discountPercent}"></span>%</b>
           </div>
         </td>
 
-        <td th:text="${it.product.category.name}">Cat</td>
-        <td th:text="${it.product.factory.name}">Factory</td>
+        <!-- Kategorija (null-safe) -->
+        <td th:text="${it.product != null and it.product.category != null ? it.product.category.name : '-'}">-</td>
 
+        <!-- Fabrika (null-safe) -->
+        <td th:text="${it.product != null and it.product.factory != null ? it.product.factory.name : '-'}">-</td>
+
+        <!-- Jedinična cijena -->
         <td class="right"
             th:text="${#numbers.formatDecimal(it.getUnitPrice(today), 1, 'COMMA', 2, 'POINT')}">0,00</td>
 
+        <!-- Update količine -->
         <td>
-          <form th:action="@{/cart/update}" method="post" style="display:flex; gap:8px; align-items:center;">
-            <input type="hidden" name="productId" th:value="${it.product.id}">
+          <form th:action="@{/cart/update}" method="post" style="display:flex; gap:8px; align-items:center; margin:0;">
+            <input type="hidden" name="productId" th:value="${it.product != null ? it.product.id : it.productId}">
             <input type="number" name="qty" min="1" th:value="${it.quantity}">
             <button class="btn" type="submit">Snimi</button>
           </form>
         </td>
 
+        <!-- Ukupno -->
         <td class="right"
             th:text="${#numbers.formatDecimal(it.getTotal(today), 1, 'COMMA', 2, 'POINT')}">0,00</td>
 
+        <!-- Remove -->
         <td>
-          <form th:action="@{/cart/remove}" method="post">
-            <input type="hidden" name="productId" th:value="${it.product.id}">
+          <form th:action="@{/cart/remove}" method="post" style="margin:0;">
+            <input type="hidden" name="productId" th:value="${it.product != null ? it.product.id : it.productId}">
             <button class="btn btn-danger" type="submit">Obriši</button>
           </form>
         </td>
+
       </tr>
       </tbody>
     </table>
 
     <div class="grid2">
+      <!-- Lijevo: total + UI preview popusta -->
       <div>
         <div class="total">
           Ukupno:
@@ -126,8 +143,9 @@
         <div id="warnBox" class="msg msg-err" style="display:none; margin-top:10px;"></div>
       </div>
 
+      <!-- Desno: loyalty + checkout + clear -->
       <div style="display:flex; flex-direction:column; gap:10px; align-items:flex-start;">
-        <!-- Loyalty info -->
+
         <div th:if="${isLoggedIn and hasCard}" class="pill muted">
           Loyalty bodovi: <b th:text="${cardPoints}">0</b>
           <span>• max 10 po kupovini</span>
@@ -137,7 +155,7 @@
           Nemaš loyalty karticu — možeš kupiti bez popusta ili poslati zahtjev.
         </div>
 
-        <!-- Apply (UI only) + Checkout -->
+        <!-- Checkout -->
         <form th:action="@{/cart/checkout}" method="post" class="row" style="margin:0;">
           <label class="muted">Iskoristi bodove (0–10):</label>
 
@@ -172,6 +190,7 @@
         <form th:action="@{/cart/clear}" method="post" style="margin:0;">
           <button class="btn" type="submit">Isprazni korpu</button>
         </form>
+
       </div>
     </div>
 
@@ -195,7 +214,6 @@
     const appliedTotal = document.getElementById("appliedTotal");
 
     function fmt2(x){
-      // 2 decimale + zarez kao u prikazu
       return (Math.round(x * 100) / 100).toFixed(2).replace(".", ",");
     }
 
@@ -216,15 +234,9 @@
 
         const requested = parseInt((pointsInput?.value || "0"), 10) || 0;
 
-        if (!hasCard) {
-          return warn("Nemaš loyalty karticu. Ne možeš primijeniti bodove.");
-        }
-        if (requested < 0 || requested > 10) {
-          return warn("Bodovi moraju biti u opsegu 0–10.");
-        }
-        if (requested > cardPoints) {
-          return warn("Nemaš toliko bodova. Dostupno: " + cardPoints + ".");
-        }
+        if (!hasCard) return warn("Nemaš loyalty karticu. Ne možeš primijeniti bodove.");
+        if (requested < 0 || requested > 10) return warn("Bodovi moraju biti u opsegu 0–10.");
+        if (requested > cardPoints) return warn("Nemaš toliko bodova. Dostupno: " + cardPoints + ".");
 
         // 1 bod = 5% (max 10 bodova => max 50%)
         const discountPercent = requested * 5;
