@@ -43,7 +43,7 @@ public class CartController {
     }
 
     private User getLoggedUser(HttpSession session) {
-        Object u = session.getAttribute("loggedUser");
+        Object u = session.getAttribute(SessionKeys.LOGGED_USER);
         return (u instanceof User user) ? user : null;
     }
 
@@ -57,7 +57,7 @@ public class CartController {
         Cart cart = getOrCreateCart(session);
         LocalDate today = LocalDate.now();
 
-        // ✅ REHYDRATE proizvode iz baze (sa category/factory) da Thymeleaf ne pukne
+
         for (CartItem it : cart.getItems()) {
             Long pid = it.getProductId();
             if (pid == null) continue;
@@ -104,22 +104,35 @@ public class CartController {
 
         if (qty == null || qty < 1) qty = 1;
 
+        User logged = getLoggedUser(session);
+
+
+        if (logged == null) {
+            session.setAttribute(SessionKeys.PENDING_CART_PRODUCT_ID, productId);
+            session.setAttribute(SessionKeys.PENDING_CART_QTY, qty);
+
+            // 👇 OCJENA 10 — vrati na taj proizvod
+            session.setAttribute(SessionKeys.AFTER_LOGIN_REDIRECT, "/products/" + productId);
+
+            return "redirect:/auth/login";
+        }
+
         Product p = productService.getByIdWithCategoryAndFactory(productId);
         if (p == null) {
             ra.addFlashAttribute("error", "Proizvod ne postoji.");
-            return "redirect:" + safeReturn(returnTo, "/products/" + productId);
+            return "redirect:/products/" + productId;
         }
 
         if (p.getQuantity() < qty) {
             ra.addFlashAttribute("error", "Nema dovoljno na stanju. Dostupno: " + p.getQuantity());
-            return "redirect:" + safeReturn(returnTo, "/products/" + productId);
+            return "redirect:/products/" + productId;
         }
 
         Cart cart = getOrCreateCart(session);
         cart.add(p, qty);
 
         ra.addFlashAttribute("success", "Dodato u korpu ✅");
-        return "redirect:" + safeReturn(returnTo, "/products/" + productId);
+        return "redirect:/products/" + productId;
     }
 
     @PostMapping("/update")

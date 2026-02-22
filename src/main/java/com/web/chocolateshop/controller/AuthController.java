@@ -1,8 +1,11 @@
 package com.web.chocolateshop.controller;
 
 import com.web.chocolateshop.config.SessionKeys;
+import com.web.chocolateshop.model.Cart;
+import com.web.chocolateshop.model.Product;
 import com.web.chocolateshop.model.User;
 import com.web.chocolateshop.model.enums.Role;
+import com.web.chocolateshop.service.ProductService;
 import com.web.chocolateshop.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -19,9 +22,12 @@ import java.util.Optional;
 public class AuthController {
 
     private final UserService userService;
+    private final ProductService productService;
 
-    public AuthController(UserService userService) {
+    public AuthController(UserService userService,
+                          ProductService productService) {
         this.userService = userService;
+        this.productService = productService;
     }
 
     // ================= REGISTER =================
@@ -47,10 +53,7 @@ public class AuthController {
 
         try {
             userService.register(user);
-
-            // 👇 flash poruka za login
             redirectAttributes.addFlashAttribute("successKey", "auth.register.success");
-
             return "redirect:/auth/login";
 
         } catch (IllegalArgumentException ex) {
@@ -75,6 +78,7 @@ public class AuthController {
             HttpSession session,
             Model model
     ) {
+
         String username = user.getUsername() == null ? null : user.getUsername().trim();
         String password = user.getPassword() == null ? null : user.getPassword().trim();
 
@@ -96,7 +100,47 @@ public class AuthController {
             return "login";
         }
 
-        session.setAttribute("loggedUser", loggedUser);
+
+        session.setAttribute(SessionKeys.LOGGED_USER, loggedUser);
+
+        // PENDING ADD TO CART LOGIC
+
+        Object pendingPid = session.getAttribute(SessionKeys.PENDING_CART_PRODUCT_ID);
+        Object pendingQty = session.getAttribute(SessionKeys.PENDING_CART_QTY);
+
+        if (pendingPid instanceof Long pid) {
+
+            int q = 1;
+            if (pendingQty instanceof Integer qi && qi > 0) q = qi;
+
+            Product p = productService.getByIdWithCategoryAndFactory(pid);
+
+            if (p != null && p.getQuantity() > 0) {
+
+                if (q > p.getQuantity()) {
+                    q = p.getQuantity();
+                }
+
+                Cart cart;
+                Object c = session.getAttribute(SessionKeys.CART);
+
+                if (c instanceof Cart existingCart) {
+                    cart = existingCart;
+                } else {
+                    cart = new Cart();
+                    session.setAttribute(SessionKeys.CART, cart);
+                }
+
+                if (q >= 1) {
+                    cart.add(p, q);
+                }
+            }
+
+            session.removeAttribute(SessionKeys.PENDING_CART_PRODUCT_ID);
+            session.removeAttribute(SessionKeys.PENDING_CART_QTY);
+        }
+
+        // REDIRECT LOGIC
 
         Object after = session.getAttribute(SessionKeys.AFTER_LOGIN_REDIRECT);
 
@@ -117,7 +161,7 @@ public class AuthController {
     }
 
     private boolean isAdmin(HttpSession session) {
-        Object o = session.getAttribute("loggedUser");
+        Object o = session.getAttribute(SessionKeys.LOGGED_USER);
         if (!(o instanceof User u)) return false;
         return u.getRole() == Role.ADMIN;
     }
