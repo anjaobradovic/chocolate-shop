@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<body>
+
+<header class="nav" th:fragment="navbar">
+    <div class="nav-inner">
+
+        <a class="brand" th:href="@{/}">
+            <span class="brand-badge">🍫</span>
+            <span class="brand-text">
+        <span th:text="#{nav.brand}">Sweet like me</span>
+        <small th:text="#{app.name}">Chocolate Shop</small>
+      </span>
+        </a>
+
+        <div class="actions">
+            <button class="btn btn-ghost" type="button" onclick="setLang('sr')" th:text="#{nav.lang.sr}">SR</button>
+            <button class="btn btn-ghost" type="button" onclick="setLang('en')" th:text="#{nav.lang.en}">EN</button>
+
+            <!-- NOT LOGGED IN -->
+            <div th:if="${isLoggedIn != true}" style="display:flex; gap:10px; align-items:center;">
+                <a class="btn" th:href="@{/auth/login}" th:text="#{nav.login}">Prijava</a>
+                <a class="btn btn-primary" th:href="@{/auth/register}" th:text="#{nav.register}">Registracija</a>
+            </div>
+
+            <!-- LOGGED IN -->
+            <div th:if="${isLoggedIn}" style="display:flex; gap:10px; align-items:center;">
+                <span class="muted" th:text="#{nav.hello(${loggedUser.username})}">Zdravo!</span>
+
+                <!-- Admin link -->
+                <a class="btn"
+                   th:if="${loggedUser != null and loggedUser.role != null and loggedUser.role.name() == 'ADMIN'}"
+                   th:href="@{/admin/users}"
+                   th:text="#{nav.admin.users}">
+                    Korisnici
+                </a>
+
+                <!-- Profile link (NE za admina) -->
+                <a class="btn"
+                   th:if="${loggedUser != null and loggedUser.role != null and loggedUser.role.name() != 'ADMIN'}"
+                   th:href="@{/profile}"
+                   th:text="#{nav.profile}">
+                    Moj profil
+                </a>
+
+                <form th:action="@{/auth/logout}" method="post" style="margin:0;">
+                    <button class="btn" type="submit" th:text="#{nav.logout}">Odjava</button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</header>
+
+</body>
+</html>

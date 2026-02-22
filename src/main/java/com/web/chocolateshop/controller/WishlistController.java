@@ -20,11 +20,10 @@ public class WishlistController {
     }
 
     private User getLoggedUser(HttpSession session) {
-        Object u = session.getAttribute(SessionKeys.LOGGED_USER);
+        Object u = session.getAttribute("loggedUser");
         return (u instanceof User user) ? user : null;
     }
 
-    // ✅ Stranica liste želja
     @GetMapping
     public String view(HttpSession session, Model model) {
 
@@ -37,10 +36,9 @@ public class WishlistController {
         model.addAttribute("loggedUser", user);
         model.addAttribute("items", wishlistService.getForUser(user));
 
-        return "wishlist"; // templates/wishlist.html
+        return "wishlist";
     }
 
-    // ✅ Dodaj u listu želja + flash poruke
     @PostMapping("/add")
     public String add(@RequestParam("productId") Long productId,
                       @RequestParam(value = "returnTo", required = false) String returnTo,
@@ -54,23 +52,24 @@ public class WishlistController {
             return "redirect:/auth/login";
         }
 
+        String back = (returnTo != null && !returnTo.isBlank()) ? returnTo : "/wishlist";
+
         if (productId == null) {
-            ra.addFlashAttribute("error", "Neispravan proizvod.");
-            return "redirect:" + ((returnTo != null && !returnTo.isBlank()) ? returnTo : "/wishlist");
+            ra.addFlashAttribute("errorKey", "wishlist.error.invalidProduct");
+            return "redirect:" + back;
         }
 
         boolean already = wishlistService.isInWishlist(user, productId);
         if (already) {
-            ra.addFlashAttribute("error", "Već je u listi želja ❤");
+            ra.addFlashAttribute("errorKey", "wishlist.error.already");
         } else {
             wishlistService.add(user, productId);
-            ra.addFlashAttribute("success", "Dodato u listu želja ❤");
+            ra.addFlashAttribute("successKey", "wishlist.success.added");
         }
 
-        return "redirect:" + ((returnTo != null && !returnTo.isBlank()) ? returnTo : "/wishlist");
+        return "redirect:" + back;
     }
 
-    // ✅ Ukloni iz liste želja
     @PostMapping("/remove")
     public String remove(@RequestParam("productId") Long productId,
                          @RequestParam(value = "returnTo", required = false) String returnTo,
@@ -79,15 +78,17 @@ public class WishlistController {
 
         User user = getLoggedUser(session);
         if (user == null) {
-            session.setAttribute(SessionKeys.AFTER_LOGIN_REDIRECT, "/wishlist");
+            session.setAttribute(SessionKeys.AFTER_LOGIN_REDIRECT, "/profile");
             return "redirect:/auth/login";
         }
 
+        String back = (returnTo != null && !returnTo.isBlank()) ? returnTo : "/profile";
+
         if (productId != null) {
             wishlistService.remove(user, productId);
-            ra.addFlashAttribute("success", "Uklonjeno iz liste želja 🗑️");
+            ra.addFlashAttribute("successKey", "wishlist.success.removed");
         }
 
-        return "redirect:" + ((returnTo != null && !returnTo.isBlank()) ? returnTo : "/wishlist");
+        return "redirect:" + back;
     }
 }

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Optional;
 
@@ -23,6 +24,8 @@ public class AuthController {
         this.userService = userService;
     }
 
+    // ================= REGISTER =================
+
     @GetMapping("/register")
     public String registerForm(Model model) {
         if (!model.containsAttribute("user")) {
@@ -35,22 +38,34 @@ public class AuthController {
     public String registerSubmit(
             @Valid @ModelAttribute("user") User user,
             BindingResult bindingResult,
+            RedirectAttributes redirectAttributes,
             Model model
     ) {
-        if (bindingResult.hasErrors()) return "register";
+        if (bindingResult.hasErrors()) {
+            return "register";
+        }
 
         try {
             userService.register(user);
-            return "redirect:/auth/register?success";
+
+            // 👇 flash poruka za login
+            redirectAttributes.addFlashAttribute("successKey", "auth.register.success");
+
+            return "redirect:/auth/login";
+
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
             return "register";
         }
     }
 
+    // ================= LOGIN =================
+
     @GetMapping("/login")
     public String loginForm(Model model) {
-        model.addAttribute("user", new User());
+        if (!model.containsAttribute("user")) {
+            model.addAttribute("user", new User());
+        }
         return "login";
     }
 
@@ -67,6 +82,7 @@ public class AuthController {
 
         if (loggedUser == null) {
             Optional<User> existing = userService.findByUsername(username);
+
             if (existing.isPresent() && existing.get().isBlocked()) {
                 model.addAttribute("errorKey", "auth.login.blocked");
             } else {
@@ -82,18 +98,17 @@ public class AuthController {
 
         session.setAttribute("loggedUser", loggedUser);
 
-
         Object after = session.getAttribute(SessionKeys.AFTER_LOGIN_REDIRECT);
-
 
         if (after instanceof String s && !s.isBlank()) {
             session.removeAttribute(SessionKeys.AFTER_LOGIN_REDIRECT);
-
             return "redirect:" + s;
         }
 
         return "redirect:/";
     }
+
+    // ================= LOGOUT =================
 
     @PostMapping("/logout")
     public String logout(HttpSession session) {
