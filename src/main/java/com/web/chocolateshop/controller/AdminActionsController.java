@@ -5,12 +5,15 @@ import com.web.chocolateshop.model.enums.Role;
 import com.web.chocolateshop.service.ProductService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/admin/actions")
@@ -47,8 +50,14 @@ public class AdminActionsController {
         return "admin/actions";
     }
 
-    @PostMapping
-    public String setAction(
+    // =========================================================
+    // AJAX: SET ACTION (fetch)
+    // POST /admin/actions/set
+    // Body: productId, percent, until
+    // =========================================================
+    @PostMapping(value = "/set", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<?> setActionAjax(
             @RequestParam Long productId,
             @RequestParam int percent,
             @RequestParam String until,
@@ -57,25 +66,56 @@ public class AdminActionsController {
         requireAdmin(session);
 
         if (percent < 1 || percent > 100) {
-            return "redirect:/admin/actions?badPercent";
+            return ResponseEntity.badRequest().body(Map.of(
+                    "ok", false,
+                    "error", "badPercent"
+            ));
         }
 
-        LocalDate date = LocalDate.parse(until);
+        LocalDate date;
+        try {
+            date = LocalDate.parse(until);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "ok", false,
+                    "error", "badDate"
+            ));
+        }
+
         if (date.isBefore(LocalDate.now())) {
-            return "redirect:/admin/actions?badDate";
+            return ResponseEntity.badRequest().body(Map.of(
+                    "ok", false,
+                    "error", "badDate"
+            ));
         }
 
+        // koristi postojecu logiku u service-u (RuntimeException ako je problem)
         productService.setDiscount(productId, percent, date);
-        return "redirect:/admin/actions?saved";
+
+        return ResponseEntity.ok(Map.of(
+                "ok", true,
+                "productId", productId,
+                "discountPercent", percent,
+                "discountUntil", date.toString()
+        ));
     }
 
-    @PostMapping("/clear")
-    public String clearAction(
+    // AJAX: CLEAR ACTION (fetch)
+    // POST /admin/actions/clear
+    // Body: productId
+    @PostMapping(value = "/clear", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<?> clearActionAjax(
             @RequestParam Long productId,
             HttpSession session
     ) {
         requireAdmin(session);
+
         productService.clearDiscount(productId);
-        return "redirect:/admin/actions?cleared";
+
+        return ResponseEntity.ok(Map.of(
+                "ok", true,
+                "productId", productId
+        ));
     }
 }
