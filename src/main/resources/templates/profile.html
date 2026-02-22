@@ -25,7 +25,7 @@
       <button class="btn btn-ghost" type="button" onclick="setLang('sr')" th:text="#{nav.lang.sr}">SR</button>
       <button class="btn btn-ghost" type="button" onclick="setLang('en')" th:text="#{nav.lang.en}">EN</button>
 
-      <div th:if="${!isLoggedIn}" style="display:flex; gap:10px; align-items:center;">
+      <div th:if="${isLoggedIn != true}" style="display:flex; gap:10px; align-items:center;">
         <a class="btn" th:href="@{/auth/login}" th:text="#{nav.login}">Prijava</a>
         <a class="btn btn-primary" th:href="@{/auth/register}" th:text="#{nav.register}">Registracija</a>
       </div>
@@ -48,10 +48,12 @@
   <h1 th:text="#{profile.heading}">Moj profil</h1>
 
   <div th:if="${param.success}" class="ok" th:text="#{profile.saved}">Sačuvano ✅</div>
+  <div th:if="${param.orderNotFound}" class="err" th:text="#{profile.order.notFound}">Not found</div>
   <div th:if="${param.forbidden}" class="err" th:text="#{profile.order.forbidden}">Forbidden</div>
 
   <div th:if="${error}" class="err" th:text="${error}">Greška</div>
 
+  <!-- BASIC INFO -->
   <div class="card">
     <h2 style="margin-top:0;" th:text="#{profile.basic}">Osnovne informacije</h2>
 
@@ -98,6 +100,7 @@
 
   <div style="height:16px;"></div>
 
+  <!-- ORDERS -->
   <div class="card">
     <h2 style="margin-top:0;" th:text="#{profile.orders}">Moje porudžbine</h2>
 
@@ -116,9 +119,83 @@
       <tr th:each="o : ${orders}">
         <td th:text="${o.id}">1</td>
         <td th:text="${#temporals.format(o.createdAt, 'dd.MM.yyyy HH:mm')}">22.02.2026 03:48</td>
-        <td class="right" th:text="${#numbers.formatDecimal(o.total, 1, 2)}">0.00</td>
+
+        <!-- FIX: ovdje ide total od order-a, ne it.product -->
+        <td class="right"
+            th:text="${o.total != null ? (#numbers.formatDecimal(o.total, 1, 2) + ' RSD') : '0.00 RSD'}">
+          0.00 RSD
+        </td>
+
         <td class="right">
           <a class="btn" th:href="@{/profile/orders/{id}(id=${o.id})}" th:text="#{profile.orders.details}">Detalji</a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="height:16px;"></div>
+
+  <!-- WISHLIST -->
+  <div class="card">
+    <h2 style="margin-top:0;" th:text="#{profile.wishlist}">Lista želja</h2>
+
+    <div th:if="${#lists.isEmpty(wishlistItems)}"
+         class="muted"
+         th:text="#{profile.wishlist.empty}">
+      Lista želja je prazna.
+    </div>
+
+    <table class="table" th:if="${!#lists.isEmpty(wishlistItems)}">
+      <thead>
+      <tr>
+        <th th:text="#{profile.wishlist.col.product}">Proizvod</th>
+        <th class="right" th:text="#{profile.wishlist.col.price}">Cijena</th>
+        <th th:text="#{profile.wishlist.col.status}">Status</th>
+        <th class="right" th:text="#{profile.wishlist.col.actions}">Akcije</th>
+      </tr>
+      </thead>
+
+      <tbody>
+      <tr th:each="it : ${wishlistItems}">
+        <td>
+          <!-- FIX: zaštita ako je product null -->
+          <a th:if="${it.product != null}"
+             th:href="@{/products/{id}(id=${it.product.id})}"
+             th:text="${it.product.name}">Proizvod</a>
+
+          <span th:if="${it.product == null}" class="muted"
+                th:text="#{profile.wishlist.productMissing}">
+            Proizvod više nije dostupan
+          </span>
+        </td>
+
+        <td class="right">
+          <span th:if="${it.product != null}"
+                th:text="${#numbers.formatDecimal(it.product.getDiscountedPrice(today), 1, 2) + ' RSD'}">
+            0.00 RSD
+          </span>
+          <span th:if="${it.product == null}" class="muted">—</span>
+        </td>
+
+        <td>
+          <span th:if="${it.product != null and it.product.quantity > 0}"
+                th:text="#{profile.wishlist.status.available}">Dostupan</span>
+
+          <span th:if="${it.product != null and it.product.quantity <= 0}"
+                class="err"
+                th:text="#{profile.wishlist.status.soldOut}">Rasprodat</span>
+
+          <span th:if="${it.product == null}" class="muted">—</span>
+        </td>
+
+        <td class="right">
+          <form th:action="@{/wishlist/remove}" method="post" style="margin:0;">
+            <!-- FIX: ako je product null, nemamo id -->
+            <input type="hidden" name="productId" th:if="${it.product != null}" th:value="${it.product.id}">
+            <input type="hidden" name="returnTo" value="/profile">
+            <button class="btn" type="submit" th:text="#{profile.wishlist.remove}">Ukloni</button>
+          </form>
         </td>
       </tr>
       </tbody>

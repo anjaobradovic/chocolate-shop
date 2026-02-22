@@ -2,116 +2,154 @@
 <html lang="sr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8"/>
-  <title th:text="#{product.form.title}">Product form</title>
+  <title th:text="${product.id == null} ? #{product.form.title.create} : #{product.form.title.edit}">Product form</title>
+
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/lang.js}"></script>
+
+  <style>
+    .card{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:18px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.04);}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}}
+    label{display:block;font-size:12px;opacity:.8;margin-bottom:6px;}
+    input,textarea,select{width:100%;padding:10px 12px;border-radius:14px;border:1px solid rgba(0,0,0,.15);outline:none;}
+    textarea{min-height:120px;resize:vertical;}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0;}
+    .msg-err{margin:12px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,92,122,.35);background:rgba(255,92,122,.10);}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:10px 12px;border-radius:999px;border:1px solid rgba(0,0,0,.10);background:rgba(0,0,0,.02);}
+  </style>
 </head>
 <body>
 
-<div style="margin-bottom: 12px;">
-  <button type="button" onclick="setLang('sr')">SR</button>
-  <button type="button" onclick="setLang('en')">EN</button>
-</div>
+<div th:replace="fragments/navbar :: navbar"></div>
 
-<script>
-  function setLang(lang) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("lang", lang);
-    window.location.href = url.toString();
-  }
-</script>
+<div class="wrap">
 
-<h1 th:text="${product.id == null} ? #{product.form.heading.create} : #{product.form.heading.edit}">
-  Kreiraj novi proizvod
-</h1>
-
-<div th:if="${error}" style="color:red; margin-bottom: 10px;" th:text="${error}"></div>
-
-<form th:object="${product}" method="post" th:action="@{/products}">
-
-  <!-- CODE -->
-  <div>
-    <label>Oznaka (code)</label>
-    <input type="text" th:field="*{code}" maxlength="60" placeholder="npr. CH-001">
-  </div>
-
-  <div>
-    <label th:text="#{product.fields.name}">Name</label>
-    <input type="text" th:field="*{name}" required maxlength="100">
-  </div>
-
-  <div>
-    <label th:text="#{product.fields.description}">Description</label>
-    <textarea th:field="*{description}" required maxlength="500"></textarea>
-  </div>
-
-  <div>
-    <label th:text="#{product.fields.price}">Price</label>
-    <input type="number" step="0.01" min="0" th:field="*{price}" required>
-  </div>
-
-  <div>
-    <label th:text="#{product.fields.quantity}">Quantity</label>
-    <input type="number" min="0" th:field="*{quantity}">
-  </div>
-
-  <div>
-    <label th:text="#{product.fields.imageUrl}">Image URL</label>
-    <input type="text" th:field="*{imageUrl}" maxlength="255" placeholder="https://...">
-  </div>
-
-  <div>
-    <label th:text="#{product.fields.category}">Category</label>
-    <select name="categoryId" required>
-      <option value="" th:text="#{common.choose}">-- choose --</option>
-      <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
-    </select>
-  </div>
-
-  <div>
-    <label th:text="#{product.fields.factory}">Factory</label>
-    <select name="factoryId" required>
-      <option value="" th:text="#{common.choose}">-- choose --</option>
-      <option th:each="f : ${factories}" th:value="${f.id}" th:text="${f.name}"></option>
-    </select>
-  </div>
-
-  <!-- DISCOUNT BOX -->
-  <div style="margin-top:12px; padding:12px; border:1px solid #ddd; border-radius:12px;">
-    <label style="display:flex; gap:8px; align-items:center;">
-      <input type="checkbox" id="discountToggle" onchange="toggleDiscount()">
-      Postavi akciju (popust) odmah
-    </label>
-
-    <div id="discountBox" style="display:none; margin-top:10px;">
-      <div>
-        <label>Popust % (1-100)</label>
-        <input type="number" min="1" max="100" th:field="*{discountPercent}">
+  <div class="top">
+    <div>
+      <h1 style="margin:0;"
+          th:text="${product.id == null} ? #{product.form.heading.create} : #{product.form.heading.edit}">
+        Kreiraj / Izmijeni proizvod
+      </h1>
+      <div class="muted" th:if="${product.id != null}">
+        <span class="pill">ID: <b th:text="${product.id}">1</b></span>
       </div>
+    </div>
 
-      <div>
-        <label>Važi do</label>
-        <input type="date" th:field="*{discountUntil}">
-      </div>
+    <div class="row">
+      <a class="btn btn-ghost" th:href="@{/products}" th:text="#{common.backToList}">Back</a>
     </div>
   </div>
 
-  <script>
-    function toggleDiscount(){
-      const box = document.getElementById("discountBox");
-      const on = document.getElementById("discountToggle").checked;
-      box.style.display = on ? "block" : "none";
-      if(!on){
-        const dp = document.querySelector('[name="discountPercent"]');
-        const du = document.querySelector('[name="discountUntil"]');
-        if(dp) dp.value = "";
-        if(du) du.value = "";
-      }
-    }
-  </script>
+  <div th:if="${error}" class="msg-err" th:text="${error}"></div>
 
-  <br/>
-  <button type="submit" th:text="#{common.save}">Save</button>
-  <a th:href="@{/}" th:text="#{common.cancel}">Cancel</a>
-</form>
+  <div class="card">
+    <form th:object="${product}"
+          method="post"
+          th:action="${product.id == null} ? @{/products} : @{/products/{id}(id=${product.id})}">
+
+      <div class="grid">
+        <div>
+          <label th:text="#{product.fields.code}">Code</label>
+          <input type="text" th:field="*{code}" maxlength="60" th:placeholder="#{product.placeholder.code}">
+        </div>
+
+        <div>
+          <label th:text="#{product.fields.name}">Name</label>
+          <input type="text" th:field="*{name}" required maxlength="120" th:placeholder="#{product.placeholder.name}">
+        </div>
+
+        <div style="grid-column:1 / -1;">
+          <label th:text="#{product.fields.description}">Description</label>
+          <textarea th:field="*{description}" required maxlength="2000" th:placeholder="#{product.placeholder.description}"></textarea>
+        </div>
+
+        <div>
+          <label th:text="#{product.fields.price}">Price</label>
+          <input type="number" step="0.01" min="0" th:field="*{price}" required>
+          <div class="muted" th:text="#{product.hint.priceRsd}">RSD</div>
+        </div>
+
+        <div>
+          <label th:text="#{product.fields.quantity}">Quantity</label>
+          <input type="number" min="0" th:field="*{quantity}">
+        </div>
+
+        <div style="grid-column:1 / -1;">
+          <label th:text="#{product.fields.imageUrl}">Image URL</label>
+          <input type="text" th:field="*{imageUrl}" maxlength="500" th:placeholder="#{product.placeholder.imageUrl}">
+        </div>
+
+        <div>
+          <label th:text="#{product.fields.category}">Category</label>
+          <select name="categoryId" required>
+            <option value="" th:text="#{common.choose}">-- choose --</option>
+            <option th:each="c : ${categories}"
+                    th:value="${c.id}"
+                    th:text="${c.name}"
+                    th:selected="${product.category != null and product.category.id == c.id}">
+            </option>
+          </select>
+        </div>
+
+        <div>
+          <label th:text="#{product.fields.factory}">Factory</label>
+          <select name="factoryId" required>
+            <option value="" th:text="#{common.choose}">-- choose --</option>
+            <option th:each="f : ${factories}"
+                    th:value="${f.id}"
+                    th:text="${f.name}"
+                    th:selected="${product.factory != null and product.factory.id == f.id}">
+            </option>
+          </select>
+        </div>
+
+        <!-- optional: quick discount -->
+        <div style="grid-column:1 / -1; margin-top:4px; padding:12px; border:1px solid rgba(0,0,0,.10); border-radius:16px; background:rgba(0,0,0,.02);">
+          <label style="display:flex; gap:8px; align-items:center;">
+            <input type="checkbox" id="discountToggle" onchange="toggleDiscount()">
+            <span th:text="#{product.discount.toggle}">Set discount now</span>
+          </label>
+
+          <div id="discountBox" style="display:none; margin-top:10px;" class="grid">
+            <div>
+              <label th:text="#{product.discount.percent}">Percent (1-100)</label>
+              <input type="number" min="1" max="100" th:field="*{discountPercent}">
+            </div>
+
+            <div>
+              <label th:text="#{product.discount.until}">Valid until</label>
+              <input type="date" th:field="*{discountUntil}">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:14px; justify-content:flex-end;">
+        <a class="btn btn-ghost" th:href="@{/products}" th:text="#{common.cancel}">Cancel</a>
+        <button class="btn btn-primary" type="submit"
+                th:text="${product.id == null} ? #{product.btn.create} : #{product.btn.update}">
+          Save
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function toggleDiscount(){
+    const box = document.getElementById("discountBox");
+    const on = document.getElementById("discountToggle").checked;
+    box.style.display = on ? "grid" : "none";
+    if(!on){
+      const dp = document.querySelector('[name="discountPercent"]');
+      const du = document.querySelector('[name="discountUntil"]');
+      if(dp) dp.value = "";
+      if(du) du.value = "";
+    }
+  }
+</script>
 
 </body>
 </html>

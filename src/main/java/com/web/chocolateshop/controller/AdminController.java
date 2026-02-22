@@ -22,7 +22,7 @@ public class AdminController {
         this.userService = userService;
     }
 
-    private void requireAdmin(HttpSession session) {
+    private User requireAdmin(HttpSession session) {
         Object o = session.getAttribute("loggedUser");
         if (!(o instanceof User u)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -30,6 +30,7 @@ public class AdminController {
         if (u.getRole() != Role.ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        return u;
     }
 
     @GetMapping
@@ -41,22 +42,31 @@ public class AdminController {
             HttpSession session,
             Model model
     ) {
-        requireAdmin(session);
+        User admin = requireAdmin(session);
+
+        // FIX: ako ti dođe "null" iz query stringa
+        if ("null".equalsIgnoreCase(q)) q = null;
+        if ("null".equalsIgnoreCase(role)) role = null;
 
         Role roleEnum = null;
         if (role != null && !role.isBlank()) {
             try {
                 roleEnum = Role.valueOf(role);
             } catch (IllegalArgumentException ignored) {
-                // ostaje null
+                roleEnum = null;
             }
         }
 
         List<User> users = userService.searchUsers(q, roleEnum, sortBy, dir);
 
+        // navbar state
+        model.addAttribute("isLoggedIn", true);
+        model.addAttribute("loggedUser", admin);
+
+        // page state
         model.addAttribute("users", users);
         model.addAttribute("q", q);
-        model.addAttribute("role", roleEnum);      // Role ili null (bitno za template)
+        model.addAttribute("role", roleEnum);
         model.addAttribute("sortBy", sortBy);
         model.addAttribute("dir", dir);
         model.addAttribute("roles", Role.values());
@@ -68,31 +78,41 @@ public class AdminController {
     public String block(
             @PathVariable Long id,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) String role,   // STRING
+            @RequestParam(required = false) String role,
             @RequestParam(defaultValue = "username") String sortBy,
             @RequestParam(defaultValue = "asc") String dir,
             HttpSession session
     ) {
         requireAdmin(session);
         userService.blockUser(id);
-        return "redirect:/admin/users?q=" + safe(q) + "&role=" + safe(role) + "&sortBy=" + safe(sortBy) + "&dir=" + safe(dir);
+
+        return "redirect:/admin/users?q=" + safe(q)
+                + "&role=" + safe(role)
+                + "&sortBy=" + safe(sortBy)
+                + "&dir=" + safe(dir);
     }
 
     @PostMapping("/{id}/unblock")
     public String unblock(
             @PathVariable Long id,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) String role,   // STRING
+            @RequestParam(required = false) String role,
             @RequestParam(defaultValue = "username") String sortBy,
             @RequestParam(defaultValue = "asc") String dir,
             HttpSession session
     ) {
         requireAdmin(session);
         userService.unblockUser(id);
-        return "redirect:/admin/users?q=" + safe(q) + "&role=" + safe(role) + "&sortBy=" + safe(sortBy) + "&dir=" + safe(dir);
+
+        return "redirect:/admin/users?q=" + safe(q)
+                + "&role=" + safe(role)
+                + "&sortBy=" + safe(sortBy)
+                + "&dir=" + safe(dir);
     }
 
     private String safe(Object o) {
-        return o == null ? "" : o.toString();
+        if (o == null) return "";
+        String s = o.toString();
+        return "null".equalsIgnoreCase(s) ? "" : s;
     }
 }

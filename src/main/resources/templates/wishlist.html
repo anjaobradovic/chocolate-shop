@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="sr">
 <head>
     <meta charset="UTF-8">
-    <title>Lista želja</title>
+    <title th:text="#{wishlist.title}">Lista želja</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; }
         .wrap { max-width: 900px; margin: 0 auto; }
@@ -16,24 +16,23 @@
 <body>
 <div class="wrap">
 
-    <a class="btn" th:href="@{/}">← Nazad</a>
+    <a class="btn" th:href="@{/}" th:text="#{common.backToList}">← Nazad</a>
 
-    <h1 style="margin-top:16px;">Lista želja ❤</h1>
+    <h1 style="margin-top:16px;" th:text="#{wishlist.heading}">Lista želja ❤</h1>
 
-    <!-- Flash poruke -->
-    <div th:if="${success}" class="msg-ok" th:text="${success}"></div>
-    <div th:if="${error}" class="msg-err" th:text="${error}"></div>
+    <div th:if="${successKey}" class="msg-ok" th:text="#{${successKey}}"></div>
+    <div th:if="${errorKey}" class="msg-err" th:text="#{${errorKey}}"></div>
 
-    <div th:if="${#lists.isEmpty(items)}" style="margin-top:12px;">
+    <div th:if="${#lists.isEmpty(items)}" style="margin-top:12px;" th:text="#{wishlist.empty}">
         Lista želja je prazna.
     </div>
 
     <table th:if="${!#lists.isEmpty(items)}">
         <thead>
         <tr>
-            <th>Proizvod</th>
-            <th>Cijena</th>
-            <th>Akcija</th>
+            <th th:text="#{wishlist.col.product}">Proizvod</th>
+            <th th:text="#{wishlist.col.price}">Cijena</th>
+            <th th:text="#{wishlist.col.actions}">Akcija</th>
         </tr>
         </thead>
         <tbody>
@@ -42,11 +41,12 @@
                 <a th:href="@{/products/{id}(id=${it.product.id})}"
                    th:text="${it.product.name}">Proizvod</a>
             </td>
-            <td th:text="${it.product.price}">0</td>
+            <td th:text="${#numbers.formatDecimal(it.product.price, 1, 2) + ' RSD'}">0.00 RSD</td>
             <td>
                 <form th:action="@{/wishlist/remove}" method="post" style="margin:0;">
                     <input type="hidden" name="productId" th:value="${it.product.id}">
-                    <button class="btn" type="submit">Ukloni</button>
+                    <input type="hidden" name="returnTo" value="/wishlist">
+                    <button class="btn" type="submit" th:text="#{wishlist.remove}">Ukloni</button>
                 </form>
             </td>
         </tr>

@@ -1,21 +1,18 @@
 package com.web.chocolateshop.controller;
 
 import com.web.chocolateshop.config.SessionKeys;
-import com.web.chocolateshop.model.Cart;
-import com.web.chocolateshop.model.CartItem;
-import com.web.chocolateshop.model.Product;
-import com.web.chocolateshop.model.User;
+import com.web.chocolateshop.model.*;
 import com.web.chocolateshop.model.enums.Role;
-import com.web.chocolateshop.service.LoyaltyService;
-import com.web.chocolateshop.service.OrderService;
-import com.web.chocolateshop.service.ProductService;
+import com.web.chocolateshop.service.*;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.*;
 
 @Controller
 @RequestMapping("/cart")
@@ -25,12 +22,24 @@ public class CartController {
     private final OrderService orderService;
     private final LoyaltyService loyaltyService;
 
+    private final AddonService addonService;
+    private final PackagingService packagingService;
+    private final SettingsService settingsService;
+
     public CartController(ProductService productService,
                           OrderService orderService,
-                          LoyaltyService loyaltyService) {
+                          LoyaltyService loyaltyService,
+                          AddonService addonService,
+                          PackagingService packagingService,
+                          SettingsService settingsService) {
+
         this.productService = productService;
         this.orderService = orderService;
         this.loyaltyService = loyaltyService;
+
+        this.addonService = addonService;
+        this.packagingService = packagingService;
+        this.settingsService = settingsService;
     }
 
     private Cart getOrCreateCart(HttpSession session) {
@@ -43,7 +52,7 @@ public class CartController {
     }
 
     private User getLoggedUser(HttpSession session) {
-        Object u = session.getAttribute("loggedUser");
+        Object u = session.getAttribute(SessionKeys.LOGGED_USER);
         return (u instanceof User user) ? user : null;
     }
 
@@ -57,7 +66,7 @@ public class CartController {
         Cart cart = getOrCreateCart(session);
         LocalDate today = LocalDate.now();
 
-        // ✅ REHYDRATE proizvode iz baze (sa category/factory) da Thymeleaf ne pukne
+        // rehydrate products
         for (CartItem it : cart.getItems()) {
             Long pid = it.getProductId();
             if (pid == null) continue;
@@ -95,35 +104,121 @@ public class CartController {
         return "cart";
     }
 
+    // ================= NORMAL ADD =================
+
     @PostMapping("/add")
     public String addToCart(@RequestParam("productId") Long productId,
                             @RequestParam(name = "qty", defaultValue = "1") Integer qty,
-                            @RequestParam(name = "returnTo", required = false) String returnTo,
                             HttpSession session,
                             RedirectAttributes ra) {
 
         if (qty == null || qty < 1) qty = 1;
 
+        User logged = getLoggedUser(session);
+
+        if (logged == null) {
+            session.setAttribute(SessionKeys.PENDING_CART_PRODUCT_ID, productId);
+            session.setAttribute(SessionKeys.PENDING_CART_QTY, qty);
+            session.setAttribute(SessionKeys.AFTER_LOGIN_REDIRECT, "/products/" + productId);
+            return "redirect:/auth/login";
+        }
+
         Product p = productService.getByIdWithCategoryAndFactory(productId);
         if (p == null) {
             ra.addFlashAttribute("error", "Proizvod ne postoji.");
-            return "redirect:" + safeReturn(returnTo, "/products/" + productId);
+            return "redirect:/products/" + productId;
         }
 
         if (p.getQuantity() < qty) {
             ra.addFlashAttribute("error", "Nema dovoljno na stanju. Dostupno: " + p.getQuantity());
-            return "redirect:" + safeReturn(returnTo, "/products/" + productId);
+            return "redirect:/products/" + productId;
         }
 
         Cart cart = getOrCreateCart(session);
-        cart.add(p, qty);
+        cart.addSimple(p, qty);
 
         ra.addFlashAttribute("success", "Dodato u korpu ✅");
-        return "redirect:" + safeReturn(returnTo, "/products/" + productId);
+        return "redirect:/products/" + productId;
     }
 
+    // ================= PERSONALIZED ADD =================
+
+    @PostMapping("/add-personalized")
+    public String addPersonalizedToCart(@RequestParam("productId") Long productId,
+                                        @RequestParam(name = "qty", defaultValue = "1") Integer qty,
+                                        @RequestParam(name = "addonIds", required = false) List<Long> addonIds,
+                                        @RequestParam(name = "packagingId", required = false) Long packagingId,
+                                        @RequestParam(name = "message", required = false) String message,
+                                        HttpSession session,
+                                        RedirectAttributes ra) {
+
+        if (qty == null || qty < 1) qty = 1;
+
+        User logged = getLoggedUser(session);
+        if (logged == null) {
+            // redirect to login (ocjena 10 behaviour)
+            session.setAttribute(SessionKeys.PENDING_CART_PRODUCT_ID, productId);
+            session.setAttribute(SessionKeys.PENDING_CART_QTY, qty);
+            session.setAttribute(SessionKeys.AFTER_LOGIN_REDIRECT, "/products/" + productId);
+            return "redirect:/auth/login";
+        }
+
+        Product p = productService.getByIdWithCategoryAndFactory(productId);
+        if (p == null) {
+            ra.addFlashAttribute("error", "Proizvod ne postoji.");
+            return "redirect:/products/" + productId;
+        }
+        if (p.getQuantity() < qty) {
+            ra.addFlashAttribute("error", "Nema dovoljno na stanju. Dostupno: " + p.getQuantity());
+            return "redirect:/products/" + productId;
+        }
+
+        BigDecimal baseFee = settingsService.getPersonalizationBasePrice();
+
+        // addons: sum + names
+        BigDecimal addonsTotal = BigDecimal.ZERO;
+        String addonsText = null;
+
+        if (addonIds != null && !addonIds.isEmpty()) {
+            Map<Long, Addon> map = new HashMap<>();
+            for (Addon a : addonService.findActive()) map.put(a.getId(), a);
+
+            List<String> names = new ArrayList<>();
+            for (Long id : addonIds) {
+                Addon a = map.get(id);
+                if (a != null) {
+                    names.add(a.getName());
+                    if (a.getPrice() != null) addonsTotal = addonsTotal.add(a.getPrice());
+                }
+            }
+            if (!names.isEmpty()) addonsText = String.join(", ", names);
+        }
+
+        // packaging
+        String packagingText = null;
+        if (packagingId != null) {
+            Packaging pack = packagingService.findOne(packagingId);
+            if (pack != null && pack.isActive()) packagingText = pack.getName();
+        }
+
+        // message normalize
+        if (message != null) {
+            message = message.trim();
+            if (message.isEmpty()) message = null;
+            if (message != null && message.length() > 200) message = message.substring(0, 200);
+        }
+
+        Cart cart = getOrCreateCart(session);
+        cart.addPersonalized(p, qty, addonsText, packagingText, message, baseFee, addonsTotal);
+
+        ra.addFlashAttribute("success", "Personalizovani proizvod dodat u korpu ✅");
+        return "redirect:/products/" + productId;
+    }
+
+    // ================= UPDATE/REMOVE now by lineId =================
+
     @PostMapping("/update")
-    public String updateQty(@RequestParam("productId") Long productId,
+    public String updateQty(@RequestParam("lineId") String lineId,
                             @RequestParam(name = "qty") Integer qty,
                             HttpSession session,
                             RedirectAttributes ra) {
@@ -131,8 +226,19 @@ public class CartController {
         Cart cart = getOrCreateCart(session);
         if (qty == null) qty = 1;
 
+        // provjera zaliha: nađi stavku u korpi
+        CartItem it = cart.getItems().stream()
+                .filter(x -> lineId != null && lineId.equals(x.getLineId()))
+                .findFirst()
+                .orElse(null);
+
+        if (it == null || it.getProductId() == null) {
+            ra.addFlashAttribute("error", "Stavka ne postoji.");
+            return "redirect:/cart";
+        }
+
         if (qty > 0) {
-            Product p = productService.getByIdWithCategoryAndFactory(productId);
+            Product p = productService.getByIdWithCategoryAndFactory(it.getProductId());
             if (p == null) {
                 ra.addFlashAttribute("error", "Proizvod ne postoji.");
                 return "redirect:/cart";
@@ -143,17 +249,17 @@ public class CartController {
             }
         }
 
-        cart.update(productId, qty);
+        cart.update(lineId, qty);
         ra.addFlashAttribute("success", "Količina ažurirana ✅");
         return "redirect:/cart";
     }
 
     @PostMapping("/remove")
-    public String remove(@RequestParam("productId") Long productId,
+    public String remove(@RequestParam("lineId") String lineId,
                          HttpSession session,
                          RedirectAttributes ra) {
         Cart cart = getOrCreateCart(session);
-        cart.remove(productId);
+        cart.remove(lineId);
 
         ra.addFlashAttribute("success", "Proizvod obrisan iz korpe ✅");
         return "redirect:/cart";
@@ -202,12 +308,5 @@ public class CartController {
             ra.addFlashAttribute("error", ex.getMessage());
             return "redirect:/cart";
         }
-    }
-
-    private String safeReturn(String returnTo, String fallback) {
-        if (returnTo == null || returnTo.isBlank()) return fallback;
-        if (returnTo.startsWith("http")) return fallback;
-        if (!returnTo.startsWith("/")) return fallback;
-        return returnTo;
     }
 }

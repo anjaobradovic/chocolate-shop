@@ -1,5 +1,6 @@
 package com.web.chocolateshop.service.impl;
 
+import com.web.chocolateshop.dao.OrderItemDao;
 import com.web.chocolateshop.dao.ProductDao;
 import com.web.chocolateshop.dto.ProductSearchCriteria;
 import com.web.chocolateshop.model.Product;
@@ -9,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -17,9 +19,11 @@ import java.util.List;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductDao productDao;
+    private final OrderItemDao orderItemDao;
 
-    public ProductServiceImpl(ProductDao productDao) {
+    public ProductServiceImpl(ProductDao productDao, OrderItemDao orderItemDao) {
         this.productDao = productDao;
+        this.orderItemDao = orderItemDao;
     }
 
     @Override
@@ -33,37 +37,96 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new RuntimeException("Product not found: " + id));
     }
 
-    // CREATE
+    @Override
+    public Product getByIdWithCategoryAndFactory(Long id) {
+        return productDao.findByIdWithCategoryAndFactory(id).orElse(null);
+    }
+
+    // ================= CREATE =================
     @Override
     public Product create(Product product) {
 
+        normalize(product);
+
+        // code unique (ako je unijet)
         if (product.getCode() != null && !product.getCode().isBlank()) {
-            product.setCode(product.getCode().trim());
             if (productDao.existsByCodeIgnoreCase(product.getCode())) {
                 throw new RuntimeException("Product with same code already exists");
             }
         }
 
+        // name unique
+        if (product.getName() == null || product.getName().isBlank()) {
+            throw new RuntimeException("Name is required");
+        }
         if (productDao.existsByNameIgnoreCase(product.getName())) {
             throw new RuntimeException("Product with same name already exists");
         }
 
-        // discount validation
-        if (product.getDiscountPercent() != null || product.getDiscountUntil() != null) {
-            if (product.getDiscountPercent() == null || product.getDiscountUntil() == null) {
-                throw new RuntimeException("Ako postavljaš akciju, moraš unijeti i procenat i datum važenja.");
-            }
-            int p = product.getDiscountPercent();
-            if (p < 1 || p > 100)
-                throw new RuntimeException("Popust mora biti 1-100.");
-            if (product.getDiscountUntil().isBefore(LocalDate.now()))
-                throw new RuntimeException("Akcija ne može važiti u prošlosti.");
-        }
+        validatePriceQty(product);
+        validateDiscount(product);
 
         return productDao.save(product);
     }
 
-    // DISCOUNT
+    // ================= UPDATE =================
+    @Override
+    public Product update(Long id, Product data) {
+
+        Product existing = getById(id);
+
+        normalize(data);
+
+        // code unique (osim ako je isti proizvod)
+        if (data.getCode() != null && !data.getCode().isBlank()) {
+            boolean codeTaken = productDao.existsByCodeIgnoreCaseAndIdNot(data.getCode(), id);
+            if (codeTaken) {
+                throw new RuntimeException("Product with same code already exists");
+            }
+        }
+
+        // name unique (osim ako je isti proizvod)
+        if (data.getName() == null || data.getName().isBlank()) {
+            throw new RuntimeException("Name is required");
+        }
+        boolean nameTaken = productDao.existsByNameIgnoreCaseAndIdNot(data.getName(), id);
+        if (nameTaken) {
+            throw new RuntimeException("Product with same name already exists");
+        }
+
+        // prekopiraj SVE podatke
+        existing.setCode(data.getCode());
+        existing.setName(data.getName());
+        existing.setDescription(data.getDescription());
+        existing.setPrice(data.getPrice());
+        existing.setImageUrl(data.getImageUrl());
+        existing.setQuantity(data.getQuantity());
+        existing.setCategory(data.getCategory());
+        existing.setFactory(data.getFactory());
+
+        existing.setDiscountPercent(data.getDiscountPercent());
+        existing.setDiscountUntil(data.getDiscountUntil());
+
+        validatePriceQty(existing);
+        validateDiscount(existing);
+
+        return productDao.save(existing);
+    }
+
+    // ================= DELETE =================
+    @Override
+    public void deleteIfNotPurchased(Long id) {
+        if (id == null) return;
+
+        // ako postoji makar jedan order_item za ovaj product -> NE dozvoli brisanje
+        if (orderItemDao.existsByProductId(id)) {
+            throw new RuntimeException("Product cannot be deleted because it was purchased");
+        }
+
+        productDao.deleteById(id); // fizičko brisanje
+    }
+
+    // ================= DISCOUNT =================
     @Override
     public List<Product> findActiveDiscountProducts(LocalDate today) {
         return productDao.findActiveDiscountProducts(today);
@@ -92,7 +155,7 @@ public class ProductServiceImpl implements ProductService {
         return productDao.save(p);
     }
 
-    // SEARCH + SORT
+    // ================= SEARCH + SORT =================
     @Override
     public List<Product> search(ProductSearchCriteria c, boolean isAdmin) {
 
@@ -102,12 +165,9 @@ public class ProductServiceImpl implements ProductService {
         Product base = null;
 
         if (wantsSimilar) {
-            // admin: code je najbolji identifikator
             if (isAdmin && c.getCode() != null && !c.getCode().isBlank()) {
                 base = productDao.findFirstByCodeIgnoreCase(c.getCode().trim()).orElse(null);
             }
-
-            // fallback: ime (ovo je slabije, ali radi)
             if (base == null && c.getName() != null && !c.getName().isBlank()) {
                 base = productDao.findFirstByNameIgnoreCase(c.getName().trim()).orElse(null);
             }
@@ -115,7 +175,7 @@ public class ProductServiceImpl implements ProductService {
 
         Specification<Product> spec = Specification.where(null);
 
-        // 2) Ako su slični i imamo bazu -> categoryId se uzima iz baze (override)
+        // 2) Ako su slični i imamo bazu -> categoryId iz baze (override)
         Long similarCategoryId = null;
         Long excludeId = null;
 
@@ -148,11 +208,11 @@ public class ProductServiceImpl implements ProductService {
         }
 
         if (c.getMinPrice() != null) {
-            spec = spec.and(ProductSpecifications.priceGte(c.getMinPrice()));
+            spec = spec.and(ProductSpecifications.priceGte(c.getMinPrice())); // paziti da specs očekuje BigDecimal
         }
 
         if (c.getMaxPrice() != null) {
-            spec = spec.and(ProductSpecifications.priceLte(c.getMaxPrice()));
+            spec = spec.and(ProductSpecifications.priceLte(c.getMaxPrice())); // paziti da specs očekuje BigDecimal
         }
 
         if (c.getMinQty() != null) {
@@ -174,7 +234,6 @@ public class ProductServiceImpl implements ProductService {
         return results;
     }
 
-    // JPA SORT
     private Sort buildSort(ProductSearchCriteria c, boolean isAdmin) {
 
         String sortBy = (c.getSortBy() == null) ? "" : c.getSortBy().trim();
@@ -200,7 +259,7 @@ public class ProductServiceImpl implements ProductService {
         return Sort.by(direction, property);
     }
 
-    // IN-MEMORY SORT (za inicijalne akcije)
+    @Override
     public List<Product> sortInMemory(List<Product> list,
                                       ProductSearchCriteria c,
                                       boolean isAdmin) {
@@ -214,7 +273,7 @@ public class ProductServiceImpl implements ProductService {
         Comparator<Product> comparator = switch (sortBy) {
             case "name" -> Comparator.comparing(Product::getName, String.CASE_INSENSITIVE_ORDER);
             case "price" -> Comparator.comparing(Product::getPrice);
-            case "quantity" -> Comparator.comparing(Product::getQuantity);
+            case "quantity" -> Comparator.comparingInt(Product::getQuantity);
             case "factory" -> Comparator.comparing(p -> p.getFactory().getName(), String.CASE_INSENSITIVE_ORDER);
             case "category" -> Comparator.comparing(p -> p.getCategory().getName(), String.CASE_INSENSITIVE_ORDER);
             case "code" -> isAdmin
@@ -228,8 +287,44 @@ public class ProductServiceImpl implements ProductService {
         return list.stream().sorted(comparator).toList();
     }
 
-    @Override
-    public Product getByIdWithCategoryAndFactory(Long id) {
-        return productDao.findByIdWithCategoryAndFactory(id).orElse(null);
+    // ================= HELPERS =================
+    private void normalize(Product p) {
+        if (p == null) return;
+
+        if (p.getCode() != null) {
+            p.setCode(p.getCode().trim());
+            if (p.getCode().isBlank()) p.setCode(null);
+        }
+
+        if (p.getName() != null) p.setName(p.getName().trim());
+        if (p.getDescription() != null) p.setDescription(p.getDescription().trim());
+        if (p.getImageUrl() != null) p.setImageUrl(p.getImageUrl().trim());
+    }
+
+    private void validatePriceQty(Product p) {
+        if (p.getPrice() == null) {
+            throw new RuntimeException("Price is required");
+        }
+        if (p.getPrice().compareTo(BigDecimal.ZERO) < 0) {
+            throw new RuntimeException("Price must be >= 0");
+        }
+        if (p.getQuantity() < 0) {
+            throw new RuntimeException("Quantity must be >= 0");
+        }
+    }
+
+    private void validateDiscount(Product p) {
+        if (p.getDiscountPercent() != null || p.getDiscountUntil() != null) {
+            if (p.getDiscountPercent() == null || p.getDiscountUntil() == null) {
+                throw new RuntimeException("Ako postavljaš akciju, moraš unijeti i procenat i datum važenja.");
+            }
+            int d = p.getDiscountPercent();
+            if (d < 1 || d > 100) {
+                throw new RuntimeException("Popust mora biti 1-100.");
+            }
+            if (p.getDiscountUntil().isBefore(LocalDate.now())) {
+                throw new RuntimeException("Akcija ne može važiti u prošlosti.");
+            }
+        }
     }
 }

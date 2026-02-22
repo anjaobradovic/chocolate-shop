@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dodatak</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="wrap">
+    <a class="btn" th:href="@{/addons}">← Nazad</a>
+
+    <h1 th:text="${addon.id == null ? 'Novi dodatak' : 'Izmijeni dodatak'}">Dodatak</h1>
+
+    <div th:if="${error}" class="msg msg-err" th:text="${error}"></div>
+
+    <form th:action="${addon.id == null ? '/addons' : '/addons/' + addon.id}" method="post">
+        <div class="row">
+            <label>Naziv</label>
+            <input type="text" name="name" th:value="${addon.name}" required>
+        </div>
+
+        <div class="row">
+            <label>Cijena (RSD)</label>
+            <input type="number" step="0.01" name="price" th:value="${addon.price}">
+        </div>
+
+        <div class="row">
+            <label>Aktivan</label>
+            <input type="checkbox" name="active" th:checked="${addon.active}">
+        </div>
+
+        <button class="btn btn-primary" type="submit">Sačuvaj</button>
+    </form>
+</div>
+</body>
+</html>

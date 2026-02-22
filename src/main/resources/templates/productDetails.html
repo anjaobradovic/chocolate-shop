@@ -2,127 +2,344 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="sr">
 <head>
   <meta charset="UTF-8">
-  <title th:text="${product != null ? product.name : 'Proizvod'}">Proizvod</title>
+  <title th:text="${product != null ? product.name : #messages.msg('product.details.title')}">Proizvod</title>
+
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/lang.js}"></script>
+
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; }
-    .wrap { max-width: 1000px; margin: 0 auto; }
-    .row { display:flex; gap:22px; align-items:flex-start; }
-    img { width: 420px; height: 320px; object-fit: cover; border-radius: 14px; border: 1px solid #eee; }
-    .btn { padding: 10px 14px; border: 1px solid #333; background: #fff; border-radius: 12px; cursor:pointer; }
-    .btn-primary { background:#111; color:#fff; border-color:#111; }
-    .muted { opacity:.75; }
-    .price { font-size: 22px; font-weight: 700; }
-    .pill { display:inline-block; padding: 4px 10px; border-radius: 999px; border: 1px solid #ddd; }
+    .pd-wrap{max-width:1100px;margin:0 auto;padding:22px;}
+    .pd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px;}
+    .pd-grid{display:grid;grid-template-columns: 1.2fr 1fr;gap:22px;align-items:start;}
+    @media (max-width: 900px){ .pd-grid{grid-template-columns:1fr;} }
 
-    .alert-success {
-      margin:15px 0;
-      padding:12px;
-      border-radius:12px;
-      background:#e6ffed;
-      border:1px solid #28a745;
-      color:#155724;
+    .pd-card{background:rgba(255,255,255,0.70);border:1px solid rgba(0,0,0,.08);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.08);overflow:hidden;}
+    .pd-media{padding:14px;}
+    .pd-img{width:100%;height:420px;object-fit:cover;border-radius:16px;border:1px solid rgba(0,0,0,.06);background:rgba(0,0,0,.02);}
+    @media (max-width: 900px){ .pd-img{height:320px;} }
+
+    .pd-body{padding:16px 18px 18px;}
+    .pd-title{margin:0;font-size:28px;line-height:1.15;}
+    .pd-sub{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid rgba(0,0,0,.10);background:rgba(255,255,255,.65);font-size:13px;}
+    .badge strong{font-weight:700;}
+    .muted{opacity:.8}
+
+    .pricebox{margin-top:14px;padding:14px;border-radius:16px;border:1px solid rgba(0,0,0,.08);background:rgba(0,0,0,.02);}
+    .price{font-size:26px;font-weight:800;letter-spacing:.2px;}
+    .strike{opacity:.7;text-decoration:line-through;margin-left:8px;}
+    .discountline{margin-top:6px;font-size:13px;opacity:.85;}
+
+    .forms{margin-top:14px;display:flex;flex-direction:column;gap:12px;}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+
+    .qty{
+      width:110px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(0,0,0,.12);
+      background:rgba(255,255,255,.75);
+      outline:none;
     }
 
-    .alert-error {
-      margin:15px 0;
-      padding:12px;
-      border-radius:12px;
-      background:#ffe6e6;
-      border:1px solid #dc3545;
-      color:#721c24;
-    }
+    .btn{padding:10px 14px;border-radius:14px;border:1px solid rgba(0,0,0,.14);background:rgba(255,255,255,.75);cursor:pointer;text-decoration:none;display:inline-flex;gap:8px;align-items:center;}
+    .btn:hover{filter:brightness(.98);}
+    .btn-primary{background:#111;color:#fff;border-color:#111;}
+    .btn-ghost{background:transparent;}
+
+    .msg-ok{margin:12px 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(46,233,201,.35);background:rgba(46,233,201,.10);}
+    .msg-err{margin:12px 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,92,122,.35);background:rgba(255,92,122,.10);}
+
+    .pd-desc{margin-top:18px;}
+    .pd-desc h2{margin:0 0 10px;font-size:18px;}
+    .pd-desc p{margin:0;line-height:1.6;}
+    .sep{height:1px;background:rgba(0,0,0,.08);margin:16px 0;}
+
+    .mini-note{margin-top:10px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(0,0,0,.18);background:rgba(255,255,255,.6);}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    @media (max-width: 900px){ .grid2{grid-template-columns:1fr;} }
   </style>
 </head>
+
 <body>
-<div class="wrap">
 
-  <a class="btn" th:href="@{/}">← Nazad</a>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
 
-  <!-- 🔥 FLASH PORUKE -->
-  <div th:if="${success}" class="alert-success">
-    <span th:text="${success}"></span>
+<div class="pd-wrap">
+
+  <div class="pd-top">
+    <a class="btn btn-ghost" th:href="@{/}" th:text="#{common.back}">← Nazad</a>
+
+    <div class="row">
+      <a class="btn" th:href="@{/wishlist}" th:text="#{wishlist.view}">❤ Wishlist</a>
+      <a class="btn" th:href="@{/cart}" th:text="#{cart.view}">🛒 Korpa</a>
+    </div>
   </div>
 
-  <div th:if="${error}" class="alert-error">
-    <span th:text="${error}"></span>
-  </div>
+  <div th:if="${success}" class="msg-ok" th:text="${success}"></div>
+  <div th:if="${error}" class="msg-err" th:text="${error}"></div>
 
-  <div th:if="${product == null}" style="margin-top:16px; color:red;">
+  <div th:if="${product == null}" class="msg-err" th:text="#{product.details.notFound}">
     Proizvod nije pronađen.
   </div>
 
-  <div th:if="${product != null}" style="margin-top:16px;">
-    <div class="row">
-      <div>
-        <img th:if="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)}"
-             th:src="@{${product.imageUrl}}"
+  <div th:if="${product != null}" class="pd-grid">
+
+    <!-- LEFT -->
+    <div class="pd-card">
+      <div class="pd-media">
+        <img class="pd-img"
+             th:if="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)}"
+             th:src="${product.imageUrl}"
              alt="img">
-        <div th:if="${product.imageUrl == null or #strings.isEmpty(product.imageUrl)}" class="muted">
-          Nema slike.
+
+        <div th:if="${product.imageUrl == null or #strings.isEmpty(product.imageUrl)}"
+             class="pd-img muted"
+             style="display:flex;align-items:center;justify-content:center;">
+          <span th:text="#{product.details.noImage}">Nema slike.</span>
         </div>
       </div>
+    </div>
 
-      <div style="flex:1;">
-        <h1 th:text="${product.name}">Naziv</h1>
+    <!-- RIGHT -->
+    <div class="pd-card">
+      <div class="pd-body">
 
-        <div style="margin: 8px 0;">
-          <span class="pill" th:text="${product.category != null ? product.category.name : '-'}">Kategorija</span>
-          <span class="pill" th:text="${product.factory != null ? product.factory.name : '-'}">Fabrika</span>
+        <h1 class="pd-title" th:text="${product.name}">Naziv</h1>
+
+        <div class="pd-sub">
+          <span class="badge">
+            🏷 <span th:text="#{product.fields.category}">Kategorija</span>:
+            <strong th:text="${product.category != null ? product.category.name : '-'}">-</strong>
+          </span>
+
+          <span class="badge">
+            🏭 <span th:text="#{product.fields.factory}">Fabrika</span>:
+            <strong th:text="${product.factory != null ? product.factory.name : '-'}">-</strong>
+          </span>
+
+          <span class="badge">
+            📦 <span th:text="#{product.fields.quantity}">Količina</span>:
+            <strong th:text="${product.quantity}">0</strong>
+          </span>
+
+          <span class="badge" th:if="${product.isDiscountActive(today)}">
+            🔥 <strong th:text="#{product.details.onSale}">Na akciji</strong>
+            — <span th:text="${product.discountPercent}">0</span>%
+          </span>
         </div>
 
-        <div class="muted" style="margin-top:6px;">
-          Dostupno: <b th:text="${product.quantity}">0</b>
-        </div>
+        <div class="pricebox">
+          <div class="muted" th:text="#{product.details.price}">Cijena</div>
 
-        <div style="margin-top:14px;">
-          <div class="muted">Cijena</div>
-          <div class="price" th:text="${product.price}">0</div>
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+            <div class="price"
+                 th:text="${#numbers.formatDecimal(product.getDiscountedPrice(today), 1, 2) + ' RSD'}">
+              0.00 RSD
+            </div>
 
-          <div class="muted" th:if="${product.isDiscountActive(today)}" style="margin-top:6px;">
-            Popust: <span th:text="${product.discountPercent}">0</span>% do
-            <span th:text="${product.discountUntil}">date</span>
+            <div class="strike"
+                 th:if="${product.isDiscountActive(today)}"
+                 th:text="${#numbers.formatDecimal(product.price, 1, 2) + ' RSD'}">
+              0.00 RSD
+            </div>
+          </div>
+
+          <div class="discountline muted" th:if="${product.isDiscountActive(today)}">
+            <span th:text="#{product.details.discount}">Popust</span>:
+            <b><span th:text="${product.discountPercent}">0</span>%</b>
+            • <span th:text="#{product.details.validUntil}">Važi do</span>:
+            <b th:text="${#temporals.format(product.discountUntil, 'dd.MM.yyyy')}">date</b>
           </div>
         </div>
 
-        <!-- 🛒 DODAJ U KORPU -->
-        <form th:action="@{/cart/add}" method="post" style="margin-top:12px;">
-          <input type="hidden" name="productId" th:value="${product.id}">
-          <input type="hidden" name="returnTo" th:value="@{/products/{id}(id=${product.id})}">
-          <label>Količina:</label>
-          <input type="number" name="qty" min="1" value="1">
-          <button type="submit" class="btn btn-primary">Dodaj u korpu</button>
-        </form>
+        <div class="forms">
+          <!-- NORMAL -->
+          <form th:action="@{/cart/add}" method="post">
+            <input type="hidden" name="productId" th:value="${product.id}">
+            <input type="hidden" name="returnTo" th:value="@{/products/{id}(id=${product.id})}">
 
-        <!-- ❤ LISTA ŽELJA -->
-        <form th:action="@{/wishlist/add}" method="post" style="margin-top:8px;">
-          <input type="hidden" name="productId" th:value="${product.id}">
-          <input type="hidden" name="returnTo" th:value="@{/products/{id}(id=${product.id})}">
-          <button type="submit" class="btn">Dodaj u listu želja ❤</button>
-        </form>
+            <div class="row">
+              <label class="muted" th:text="#{product.details.qty}">Količina:</label>
+              <input class="qty" type="number" name="qty" min="1" value="1">
+              <button class="btn btn-primary" type="submit" th:text="#{product.details.addToCart}">
+                Dodaj u korpu
+              </button>
+            </div>
+          </form>
 
-        <p style="margin-top:12px;">
-          <a th:href="@{/wishlist}">Pogledaj listu želja ❤</a>
-        </p>
+          <!-- PERSONALIZACIJA -->
+          <form id="personalForm"
+                th:action="@{/cart/add-personalized}" method="post"
+                th:attr="data-base=${personalizationBasePrice}">
+            <input type="hidden" name="productId" th:value="${product.id}">
 
-        <p style="margin-top:12px;">
-          <a th:href="@{/cart}">Pogledaj korpu</a>
-        </p>
+            <div class="sep"></div>
+
+            <h2 style="margin:0 0 8px;" th:text="#{product.details.personalize.title}">
+              Personalizuj proizvod
+            </h2>
+
+            <div class="muted" style="margin-bottom:10px;">
+              <span th:text="#{product.details.personalize.base}">Osnovna cijena personalizacije:</span>
+              <b th:text="${#numbers.formatDecimal(personalizationBasePrice, 1, 2) + ' RSD'}">0.00 RSD</b>
+              <span th:text="#{product.details.personalize.plusAddons}">+ cijene dodataka</span>
+            </div>
+
+            <div class="grid2">
+              <!-- DODACI -->
+              <div>
+                <label class="muted" th:text="#{product.details.personalize.addons}">
+                  Dodaci (može više):
+                </label>
+
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+                  <label th:each="a : ${addons}" style="display:flex;gap:8px;align-items:center;">
+                    <input class="addonChk"
+                           type="checkbox"
+                           name="addonIds"
+                           th:value="${a.id}"
+                           th:attr="data-price=${a.price}">
+                    <span th:text="${a.name}">Dodatak</span>
+                    <span class="muted" th:text="|(+ ${#numbers.formatDecimal(a.price,1,2)} RSD)|">(+ 0.00 RSD)</span>
+                  </label>
+
+                  <div class="muted" th:if="${addons == null or #lists.isEmpty(addons)}"
+                       th:text="#{product.details.personalize.addons.empty}">
+                    Trenutno nema dodataka.
+                  </div>
+                </div>
+              </div>
+
+              <!-- PAKOVANJE -->
+              <div>
+                <label class="muted" th:text="#{product.details.personalize.packaging}">
+                  Pakovanje:
+                </label>
+
+                <select name="packagingId" class="qty" style="width:100%;min-width:220px;margin-top:8px;">
+                  <option value="" th:text="#{product.details.personalize.packaging.none}">
+                    -- bez pakovanja --
+                  </option>
+                  <option th:each="p : ${packagingOptions}"
+                          th:value="${p.id}"
+                          th:text="${p.name}">
+                  </option>
+                </select>
+
+                <div class="muted" style="margin-top:8px;"
+                     th:if="${packagingOptions == null or #lists.isEmpty(packagingOptions)}"
+                     th:text="#{product.details.personalize.packaging.empty}">
+                  Trenutno nema pakovanja.
+                </div>
+              </div>
+            </div>
+
+            <!-- PORUKA -->
+            <div style="margin-top:10px;">
+              <label class="muted" th:text="#{product.details.personalize.message}">
+                Personalizovana poruka (max 200):
+              </label>
+              <input class="qty" style="width:100%;" type="text" name="message" maxlength="200"
+                     th:placeholder="#{product.details.personalize.message.placeholder}"
+                     placeholder="Npr: Srećan rođendan!">
+            </div>
+
+            <!-- KOLIČINA personalizovanog -->
+            <div class="row" style="margin-top:10px;">
+              <label class="muted" th:text="#{product.details.personalize.qty}">Količina:</label>
+              <input id="personalQty" class="qty" type="number" name="qty" min="1" value="1">
+
+              <button class="btn btn-primary" type="submit" th:text="#{product.details.personalize.addBtn}">
+                Dodaj personalizovano
+              </button>
+            </div>
+
+            <!-- LIVE PRIKAZ CIJENE -->
+            <div class="mini-note">
+              <div class="muted" th:text="#{product.details.personalize.extraTitle}">
+                Dodatno za personalizaciju:
+              </div>
+
+              <div style="font-weight:800;font-size:16px;">
+                + <span id="extraPerUnit">0,00</span> RSD / kom
+              </div>
+
+              <div class="muted" style="margin-top:4px;">
+      <span th:text="#{product.details.personalize.extraTotal}">
+        Ukupno dodatno (za izabranu količinu):
+      </span>
+                <b><span id="extraTotal">0,00</span> RSD</b>
+              </div>
+            </div>
+
+          </form>
+          <!-- WISHLIST -->
+          <form th:action="@{/wishlist/add}" method="post">
+            <input type="hidden" name="productId" th:value="${product.id}">
+            <input type="hidden" name="returnTo" th:value="@{/products/{id}(id=${product.id})}">
+            <button class="btn" type="submit" th:text="#{product.details.addToWishlist}">
+              Dodaj u listu želja ❤
+            </button>
+          </form>
+        </div>
+
+        <div class="sep"></div>
+
+        <div class="pd-desc">
+          <h2 th:text="#{product.details.description}">Opis</h2>
+
+          <div class="muted"
+               th:if="${product.description == null or #strings.isEmpty(product.description)}"
+               th:text="#{product.details.noDescription}">
+            Nema opisa.
+          </div>
+
+          <p th:if="${product.description != null and !#strings.isEmpty(product.description)}"
+             th:text="${product.description}">
+            Opis...
+          </p>
+        </div>
 
       </div>
     </div>
 
-    <hr style="margin: 22px 0;">
-
-    <h2>Opis</h2>
-    <div class="muted" th:if="${product.description == null or #strings.isEmpty(product.description)}">
-      Nema opisa.
-    </div>
-    <p th:if="${product.description != null and !#strings.isEmpty(product.description)}"
-       th:text="${product.description}">
-      Opis...
-    </p>
   </div>
 
 </div>
+
+<script>
+  (function(){
+    const form = document.getElementById("personalForm");
+    if(!form) return;
+
+    const base = parseFloat((form.dataset.base || "0").toString().replace(",", ".")) || 0;
+    const checks = Array.from(document.querySelectorAll(".addonChk"));
+    const qty = document.getElementById("personalQty");
+    const extraPerUnit = document.getElementById("extraPerUnit");
+    const extraTotal = document.getElementById("extraTotal");
+
+    function fmt(x){ return (Math.round(x * 100) / 100).toFixed(2).replace(".", ","); }
+
+    function calc(){
+      let addons = 0;
+      checks.forEach(ch => {
+        if(ch.checked){
+          const p = parseFloat((ch.dataset.price || "0").toString().replace(",", ".")) || 0;
+          addons += p;
+        }
+      });
+      const q = Math.max(parseInt(qty.value || "1", 10) || 1, 1);
+      const per = base + addons;
+      extraPerUnit.textContent = fmt(per);
+      extraTotal.textContent = fmt(per * q);
+    }
+
+    checks.forEach(ch => ch.addEventListener("change", calc));
+    qty.addEventListener("input", calc);
+    calc();
+  })();
+</script>
+
 </body>
 </html>

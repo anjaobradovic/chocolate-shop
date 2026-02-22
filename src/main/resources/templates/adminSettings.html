@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title>Podešavanja</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="wrap">
+    <h1>Podešavanja</h1>
+
+    <div th:if="${success}" class="msg msg-ok" th:text="${success}"></div>
+
+    <form th:action="@{/admin/settings}" method="post">
+        <div class="row">
+            <label>Osnovna cijena personalizacije (RSD)</label>
+            <input type="number" step="0.01" name="basePrice" th:value="${basePrice}">
+        </div>
+
+        <button class="btn btn-primary" type="submit">Sačuvaj</button>
+    </form>
+
+    <div style="margin-top:16px;">
+        <a class="btn" th:href="@{/addons}">Upravljanje dodacima</a>
+        <a class="btn" th:href="@{/packaging}">Upravljanje pakovanjima</a>
+    </div>
+</div>
+</body>
+</html>

@@ -33,12 +33,18 @@ public class HomeController {
             HttpSession session,
             Model model
     ) {
-        boolean isAdmin = isAdmin(session);
         LocalDate today = LocalDate.now();
 
-        Object u = session.getAttribute("loggedUser");
-        model.addAttribute("loggedUser", u);
-        model.addAttribute("isLoggedIn", u instanceof User);
+        User loggedUser = null;
+        Object o = session.getAttribute("loggedUser");
+        if (o instanceof User u) loggedUser = u;
+
+        boolean isLoggedIn = loggedUser != null;
+        boolean isAdmin = isLoggedIn && loggedUser.getRole() == Role.ADMIN;
+
+        // Navbar state (za fragments/navbar)
+        model.addAttribute("loggedUser", loggedUser);
+        model.addAttribute("isLoggedIn", isLoggedIn);
         model.addAttribute("isAdmin", isAdmin);
 
         boolean hasSearch =
@@ -49,18 +55,14 @@ public class HomeController {
                         criteria.getMaxPrice() != null ||
                         criteria.getMinQty() != null ||
                         Boolean.TRUE.equals(criteria.getSimilar()) ||
-                        (isAdmin && notBlank(criteria.getCode()));
+                        (isAdmin && notBlank(criteria.getCode())) ||
+                        notBlank(criteria.getSortBy()); // ako samo sortuju na home, tretiraj kao "search mode"
 
         List<Product> products;
 
         if (!hasSearch) {
             products = productService.findActiveDiscountProducts(today);
             model.addAttribute("mode", "discount");
-
-            // SORT za inicijalni prikaz (akcije)
-            if (notBlank(criteria.getSortBy())) {
-                products = productService.sortInMemory(products, criteria, isAdmin);
-            }
         } else {
             products = productService.search(criteria, isAdmin);
             model.addAttribute("mode", "search");
@@ -75,13 +77,5 @@ public class HomeController {
 
     private boolean notBlank(String s) {
         return s != null && !s.isBlank();
-    }
-
-    private boolean isAdmin(HttpSession session) {
-        Object o = session.getAttribute("loggedUser");
-        if (o instanceof User u) {
-            return u.getRole() == Role.ADMIN;
-        }
-        return false;
     }
 }

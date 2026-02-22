@@ -10,11 +10,19 @@ import java.util.Optional;
 
 public interface ProductDao extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
 
+    // ===== Uniques (CREATE) =====
     boolean existsByNameIgnoreCase(String name);
     boolean existsByCodeIgnoreCase(String code);
+
+    // ===== Uniques (UPDATE) =====
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+    boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
+
+    // ===== Helpers (SIMILAR) =====
     Optional<Product> findFirstByNameIgnoreCase(String name);
     Optional<Product> findFirstByCodeIgnoreCase(String code);
 
+    // ===== Active discounts =====
     @Query("""
         select p
         from Product p
@@ -25,6 +33,7 @@ public interface ProductDao extends JpaRepository<Product, Long>, JpaSpecificati
     """)
     List<Product> findActiveDiscountProducts(@Param("today") LocalDate today);
 
+    // ===== Details page (avoid Lazy issues) =====
     @Query("""
         select p from Product p
         left join fetch p.category

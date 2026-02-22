@@ -84,6 +84,15 @@
             text-align: right;
             margin-bottom: 15px;
         }
+        .alert-success {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            background: #e6ffed;
+            border: 1px solid #28a745;
+            color: #155724;
+            font-size: 14px;
+        }
 
         .lang-switch button {
             background: none;
@@ -118,6 +127,14 @@
     </script>
 
     <h2 th:text="#{auth.login.heading}">Login</h2>
+
+    <div th:if="${successKey}" class="alert-success"
+         th:text="#{${successKey}}">
+    </div>
+
+    <div th:if="${errorKey}" class="alert-error"
+         th:text="#{${errorKey}}">
+    </div>
 
     <div th:if="${error}" class="alert-error" th:text="${error}"></div>
 

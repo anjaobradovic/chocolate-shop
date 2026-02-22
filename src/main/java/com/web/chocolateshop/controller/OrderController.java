@@ -32,20 +32,24 @@ public class OrderController {
         User user = getLoggedUser(session);
         if (user == null) return "redirect:/auth/login";
 
-        Order order = orderService.findOne(id);
-        if (order == null) return "redirect:/";
+        // ✅ FETCH: items + product + category + factory
+        Order order;
 
-        // ADMIN vidi sve
-        if (user.getRole() != Role.ADMIN) {
-
-            if (order.getCustomer() == null)
-                return "redirect:/";
-
-            if (order.getCustomer().getId() != user.getId())
-                return "redirect:/";
+        if (user.getRole() == Role.ADMIN) {
+            order = orderService.findOneWithItems(id);
+        } else {
+            order = orderService.findOneForCustomerWithItems(id, user.getId());
         }
 
+        if (order == null) return "redirect:/profile?orderNotFound";
+
+        // navbar state
+        model.addAttribute("isLoggedIn", true);
+        model.addAttribute("loggedUser", user);
+
         model.addAttribute("order", order);
+
+
         return "order-details";
     }
 }
