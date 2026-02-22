@@ -2,110 +2,148 @@ package com.web.chocolateshop.service.impl;
 
 import com.web.chocolateshop.dao.LoyaltyCardDao;
 import com.web.chocolateshop.dao.OrderDao;
+import com.web.chocolateshop.dao.ProductDao;
 import com.web.chocolateshop.model.*;
 import com.web.chocolateshop.service.OrderService;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.Optional;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 @Service
 public class OrderServiceImpl implements OrderService {
 
     private final OrderDao orderDao;
+    private final ProductDao productDao;
     private final LoyaltyCardDao loyaltyCardDao;
 
-    public OrderServiceImpl(OrderDao orderDao, LoyaltyCardDao loyaltyCardDao) {
+    public OrderServiceImpl(OrderDao orderDao,
+                            ProductDao productDao,
+                            LoyaltyCardDao loyaltyCardDao) {
         this.orderDao = orderDao;
+        this.productDao = productDao;
         this.loyaltyCardDao = loyaltyCardDao;
     }
 
     @Override
+    public Order findOne(Long id) {
+        return orderDao.findById(id).orElse(null);
+    }
+
     @Transactional
+    @Override
     public Order checkout(User customer, Cart cart, int pointsToUse) {
-        if (customer == null || cart == null || cart.isEmpty()) return null;
+
+        if (customer == null)
+            throw new IllegalArgumentException("Moraš biti prijavljena.");
+
+        if (cart == null || cart.isEmpty())
+            throw new IllegalArgumentException("Korpa je prazna.");
+
+        if (pointsToUse < 0) pointsToUse = 0;
+        if (pointsToUse > 10) pointsToUse = 10;
 
         LocalDate today = LocalDate.now();
 
-        // kartica (ako postoji)
-        Optional<LoyaltyCard> cardOpt = loyaltyCardDao.findByCustomerId(customer.getId());
-        LoyaltyCard card = cardOpt.orElse(null);
-
-        int usablePoints = 0;
-        if (card != null && card.isActive()) {
-            usablePoints = clamp(pointsToUse, 0, 10);
-            usablePoints = Math.min(usablePoints, card.getPoints());
-        }
-
-        int discountPercent = usablePoints * 5; // 1 bod = 5%
-
         Order order = new Order();
         order.setCustomer(customer);
-        order.setLoyaltyCard(card);
-        order.setPointsUsed(usablePoints);
-        order.setDiscountPercent(discountPercent);
+        order.setCreatedAt(LocalDateTime.now());
+        order.setItems(new ArrayList<>());
 
         BigDecimal subtotal = BigDecimal.ZERO;
 
-        for (CartItem ci : cart.getItems()) {
-            if (ci == null || ci.getProduct() == null) continue;
+        for (CartItem it : cart.getItems()) {
 
-            Product p = ci.getProduct();
-            int qty = ci.getQuantity();
-            if (qty <= 0) continue;
+            if (it.getProduct() == null || it.getProduct().getId() == null) continue;
 
-            // snapshot cijena (sa product popustom ako je aktivan)
-            BigDecimal unitPrice = BigDecimal
-                    .valueOf((double) p.getDiscountedPrice(today))
-                    .setScale(2, RoundingMode.HALF_UP);
+            Product p = productDao.findById(it.getProduct().getId())
+                    .orElseThrow(() -> new IllegalArgumentException("Proizvod ne postoji."));
 
-            BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
+            int qty = Math.max(it.getQuantity(), 1);
+
+            if (p.getQuantity() < qty) {
+                throw new IllegalArgumentException("Nema dovoljno na stanju za: " + p.getName());
+            }
+
+            BigDecimal unit = BigDecimal.valueOf(it.getUnitPrice(today));
+            BigDecimal line = unit.multiply(BigDecimal.valueOf(qty));
 
             OrderItem oi = new OrderItem();
+            oi.setOrder(order);
             oi.setProduct(p);
             oi.setQuantity(qty);
-            oi.setUnitPrice(unitPrice);
-            oi.setLineTotal(lineTotal);
+            oi.setUnitPrice(unit);
+            oi.setLineTotal(line);
 
-            order.addItem(oi);
-            subtotal = subtotal.add(lineTotal);
+            order.getItems().add(oi);
+            subtotal = subtotal.add(line);
         }
 
-        if (order.getItems().isEmpty()) return null;
+        if (order.getItems().isEmpty())
+            throw new IllegalArgumentException("Korpa nema validne stavke.");
 
-        // total nakon loyalty popusta
-        BigDecimal discountAmount = subtotal
-                .multiply(BigDecimal.valueOf(discountPercent))
-                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        LoyaltyCard card = loyaltyCardDao
+                .findByCustomerId(customer.getId())
+                .orElse(null);
 
-        BigDecimal total = subtotal.subtract(discountAmount);
-        if (total.compareTo(BigDecimal.ZERO) < 0) total = BigDecimal.ZERO;
+        int used = 0;
+        int discountPercent = 0;
 
-        order.setTotalPrice(total);
+        if (pointsToUse > 0) {
 
-        // Poeni se ažuriraju samo ako kartica postoji
-        if (card != null && card.isActive()) {
-            // 5000 din = 1 bod (računamo na osnovu total-a)
-            int pointsEarned = total
-                    .divide(BigDecimal.valueOf(5000), 0, RoundingMode.FLOOR)
-                    .intValue();
+            if (card == null)
+                throw new IllegalArgumentException("Nemaš loyalty karticu.");
 
-            order.setPointsEarned(pointsEarned);
+            if (card.getPoints() < pointsToUse)
+                throw new IllegalArgumentException("Nemaš dovoljno bodova.");
 
-            int newPoints = card.getPoints() - usablePoints + pointsEarned;
-            if (newPoints < 0) newPoints = 0;
+            used = pointsToUse;
+            discountPercent = used * 5; // 1 bod = 5%
+        }
 
-            card.setPoints(newPoints);
+        BigDecimal multiplier = BigDecimal
+                .valueOf(100 - discountPercent)
+                .divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+
+        BigDecimal totalAfterDiscount =
+                subtotal.multiply(multiplier)
+                        .setScale(2, RoundingMode.HALF_UP);
+
+        int earned = totalAfterDiscount
+                .divideToIntegralValue(BigDecimal.valueOf(5000))
+                .intValue();
+
+        order.setSubtotal(subtotal.setScale(2, RoundingMode.HALF_UP));
+        order.setDiscountPercent(discountPercent);
+        order.setPointsUsed(used);
+        order.setTotal(totalAfterDiscount);
+
+        Order saved = orderDao.save(order);
+
+        // smanji stock
+        for (OrderItem oi : saved.getItems()) {
+            Product p = oi.getProduct();
+            p.setQuantity(p.getQuantity() - oi.getQuantity());
+            productDao.save(p);
+        }
+
+        // loyalty update (skini used, dodaj earned)
+        if (card != null) {
+            card.setPoints(card.getPoints() - used + earned);
             loyaltyCardDao.save(card);
         }
 
-        return orderDao.save(order);
+        return saved;
     }
 
-    private int clamp(int v, int min, int max) {
-        return Math.max(min, Math.min(max, v));
+    @Transactional
+    @Override
+    public Long checkoutFromCart(User customer, Cart cart, int pointsToUse) {
+        Order o = checkout(customer, cart, pointsToUse);
+        return (o == null) ? null : o.getId();
     }
 }

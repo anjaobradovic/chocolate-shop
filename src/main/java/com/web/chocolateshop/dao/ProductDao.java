@@ -12,6 +12,7 @@ public interface ProductDao extends JpaRepository<Product, Long>, JpaSpecificati
     boolean existsByNameIgnoreCase(String name);
     boolean existsByCodeIgnoreCase(String code);
     Optional<Product> findFirstByNameIgnoreCase(String name);
+    Optional<Product> findFirstByCodeIgnoreCase(String code);
 
     @Query("""
         select p

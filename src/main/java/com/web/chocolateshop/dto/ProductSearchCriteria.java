@@ -16,7 +16,6 @@ public class ProductSearchCriteria {
     // admin-only
     private String code;
 
-
     private Boolean similar;
 
     public String getName() { return name; }

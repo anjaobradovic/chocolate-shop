@@ -86,4 +86,14 @@ public class LoyaltyServiceImpl implements LoyaltyService {
         requestDao.save(req);
         return true;
     }
+    @Override
+    public LoyaltyCard getCardForCustomer(long customerId) {
+        return loyaltyCardDao.findByCustomerId(customerId).orElse(null);
+    }
+
+    @Override
+    public boolean hasPendingRequest(long customerId) {
+        return requestDao.existsByCustomerIdAndStatus(customerId, LoyaltyRequestStatus.PENDING);
+    }
+
 }

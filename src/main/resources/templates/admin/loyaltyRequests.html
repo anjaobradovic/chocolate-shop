@@ -1,51 +1,44 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
 <head>
   <meta charset="UTF-8">
   <title>Loyalty zahtjevi</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 20px; background:#fafafa; }
     .wrap { max-width: 1100px; margin: 0 auto; }
-
-    .card { background:#fff; border:1px solid #e8e8e8; border-radius:14px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.04); }
-
-    .btn { padding: 9px 12px; border: 1px solid #333; background: #fff; border-radius: 12px; cursor:pointer; }
+    .card { background:#fff; border:1px solid #e7e7e7; border-radius: 16px; padding: 16px; margin-top: 14px; box-shadow: 0 8px 26px rgba(0,0,0,.04); }
+    table { width:100%; border-collapse: separate; border-spacing:0; overflow:hidden; border-radius: 14px; }
+    th, td { border-bottom: 1px solid #eee; padding: 12px; text-align:left; }
+    th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; opacity:.8; background:#fcfcfc; }
+    tr:last-child td { border-bottom:none; }
+    .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 12px; cursor:pointer; text-decoration:none; display:inline-block; }
     .btn-primary { background:#111; color:#fff; border-color:#111; }
-    .btn-danger { border-color:#f1b3b3; background:#fff5f5; }
-    .btn:hover { transform: translateY(-1px); }
-
-    .msg { padding:10px 12px; border-radius:12px; margin: 12px 0; }
+    .btn-danger { border-color:#ff6b6b; }
+    input[type="text"] { padding:9px 12px; border-radius: 12px; border:1px solid #ddd; width: 220px; }
+    .msg { padding:10px 12px; border-radius:12px; margin-top:12px; }
     .msg-ok { background:#ecfdf5; border:1px solid #34d399; }
     .msg-err { background:#fef2f2; border:1px solid #f87171; }
-
-    table { width:100%; border-collapse: separate; border-spacing: 0; overflow:hidden; border-radius: 14px; margin-top: 12px; }
-    th, td { border-bottom:1px solid #eee; padding:12px; text-align:left; }
-    th { background:#fcfcfc; font-size:14px; }
-    tr:last-child td { border-bottom:none; }
-
-    input[type="text"] { padding:9px 10px; border-radius:12px; border:1px solid #ccc; width: 220px; }
-
-    .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
-    a.link { text-decoration:none; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .muted { opacity:.72; }
   </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="topbar">
-    <h1 style="margin:0;">Loyalty zahtjevi</h1>
-    <a class="btn link" th:href="@{/admin/actions}">← Nazad na admin</a>
-  </div>
-
-  <div th:if="${success}" class="msg msg-ok" th:text="${success}"></div>
-  <div th:if="${error}" class="msg msg-err" th:text="${error}"></div>
-
-  <div class="card">
-    <div th:if="${#lists.isEmpty(requests)}" style="opacity:.75;">
-      Nema pending zahtjeva.
+  <div class="row" style="justify-content:space-between;">
+    <div>
+      <h1 style="margin:0;">Loyalty zahtjevi</h1>
+      <div class="muted">Ovdje admin odobrava ili odbija zahtjeve.</div>
     </div>
 
-    <table th:if="${!#lists.isEmpty(requests)}">
+    <a class="btn" th:href="@{/admin/actions}">← Nazad na admin</a>
+  </div>
+
+  <div th:if="${success}" class="msg msg-ok" th:text="${success}">OK</div>
+  <div th:if="${error}" class="msg msg-err" th:text="${error}">ERR</div>
+
+  <div class="card">
+    <table>
       <thead>
       <tr>
         <th>ID</th>
@@ -57,22 +50,28 @@
       </thead>
 
       <tbody>
+      <tr th:if="${#lists.isEmpty(requests)}">
+        <td colspan="5" class="muted">Nema zahtjeva na čekanju.</td>
+      </tr>
+
       <tr th:each="r : ${requests}">
         <td th:text="${r.id}">1</td>
         <td th:text="${r.customer.username}">user</td>
         <td th:text="${r.status}">PENDING</td>
         <td th:text="${r.createdAt}">2026-02-14</td>
-        <td style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <form th:action="@{/loyalty/admin/requests/{id}/approve(id=${r.id})}"
-                method="post" style="margin:0;">
-            <button class="btn btn-primary" type="submit">Odobri</button>
-          </form>
+        <td>
+          <div class="row">
+            <form th:action="@{/loyalty/admin/requests/{id}/approve(id=${r.id})}"
+                  method="post" style="margin:0;">
+              <button class="btn btn-primary" type="submit">Odobri</button>
+            </form>
 
-          <form th:action="@{/loyalty/admin/requests/{id}/reject(id=${r.id})}"
-                method="post" style="margin:0; display:flex; gap:8px; align-items:center;">
-            <input type="text" name="note" placeholder="Napomena (opciono)">
-            <button class="btn btn-danger" type="submit">Odbij</button>
-          </form>
+            <form th:action="@{/loyalty/admin/requests/{id}/reject(id=${r.id})}"
+                  method="post" style="margin:0;" class="row">
+              <input type="text" name="note" placeholder="Napomena (opciono)">
+              <button class="btn btn-danger" type="submit">Odbij</button>
+            </form>
+          </div>
         </td>
       </tr>
       </tbody>

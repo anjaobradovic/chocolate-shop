@@ -96,17 +96,50 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public List<Product> search(ProductSearchCriteria c, boolean isAdmin) {
 
+        boolean wantsSimilar = Boolean.TRUE.equals(c.getSimilar());
+
+        // 1) Ako korisnik hoće "slične", prvo pronađi bazni proizvod
+        Product base = null;
+
+        if (wantsSimilar) {
+            // admin: code je najbolji identifikator
+            if (isAdmin && c.getCode() != null && !c.getCode().isBlank()) {
+                base = productDao.findFirstByCodeIgnoreCase(c.getCode().trim()).orElse(null);
+            }
+
+            // fallback: ime (ovo je slabije, ali radi)
+            if (base == null && c.getName() != null && !c.getName().isBlank()) {
+                base = productDao.findFirstByNameIgnoreCase(c.getName().trim()).orElse(null);
+            }
+        }
+
         Specification<Product> spec = Specification.where(null);
 
-        if (isAdmin && c.getCode() != null && !c.getCode().isBlank()) {
+        // 2) Ako su slični i imamo bazu -> categoryId se uzima iz baze (override)
+        Long similarCategoryId = null;
+        Long excludeId = null;
+
+        if (wantsSimilar && base != null && base.getCategory() != null) {
+            similarCategoryId = base.getCategory().getId();
+            excludeId = base.getId();
+        }
+
+        // 3) FILTERI
+
+        // Admin code filter: koristi se samo ako NIJE wantsSimilar
+        if (!wantsSimilar && isAdmin && c.getCode() != null && !c.getCode().isBlank()) {
             spec = spec.and(ProductSpecifications.codeEquals(c.getCode().trim()));
         }
 
-        if (c.getName() != null && !c.getName().isBlank()) {
+        // Name filter: koristi se samo ako NIJE wantsSimilar
+        if (!wantsSimilar && c.getName() != null && !c.getName().isBlank()) {
             spec = spec.and(ProductSpecifications.nameLike(c.getName().trim()));
         }
 
-        if (c.getCategoryId() != null) {
+        // Category: ako imamo similarCategoryId, on ima prioritet
+        if (similarCategoryId != null) {
+            spec = spec.and(ProductSpecifications.categoryIdEquals(similarCategoryId));
+        } else if (c.getCategoryId() != null) {
             spec = spec.and(ProductSpecifications.categoryIdEquals(c.getCategoryId()));
         }
 
@@ -126,26 +159,16 @@ public class ProductServiceImpl implements ProductService {
             spec = spec.and(ProductSpecifications.quantityGte(c.getMinQty()));
         }
 
-        // SORT preko JPA
+        // 4) Sort preko JPA
         Sort sort = buildSort(c, isAdmin);
         List<Product> results = productDao.findAll(spec, sort);
 
-        // SIMILAR PRODUCTS
-        boolean wantsSimilar = Boolean.TRUE.equals(c.getSimilar());
-
-        if (wantsSimilar && c.getCategoryId() == null &&
-                c.getName() != null && !c.getName().isBlank()) {
-
-            var baseOpt = productDao.findFirstByNameIgnoreCase(c.getName().trim());
-            if (baseOpt.isPresent()) {
-                Long catId = baseOpt.get().getCategory().getId();
-
-                results = results.stream()
-                        .filter(p -> p.getCategory() != null &&
-                                p.getCategory().getId().equals(catId))
-                        .filter(p -> !p.getId().equals(baseOpt.get().getId()))
-                        .toList();
-            }
+        // 5) Izbaci bazni proizvod iz rezultata
+        if (excludeId != null) {
+            final Long idToExclude = excludeId;
+            results = results.stream()
+                    .filter(p -> !p.getId().equals(idToExclude))
+                    .toList();
         }
 
         return results;
