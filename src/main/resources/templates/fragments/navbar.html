@@ -43,6 +43,13 @@
                     Moj profil
                 </a>
 
+                <a class="btn"
+                   th:if="${loggedUser != null and loggedUser.role.name() == 'ADMIN'}"
+                   th:href="@{/admin/reports}"
+                   th:text="#{nav.admin.reports}">
+                    Izveštaji
+                </a>
+
                 <form th:action="@{/auth/logout}" method="post" style="margin:0;">
                     <button class="btn" type="submit" th:text="#{nav.logout}">Odjava</button>
                 </form>

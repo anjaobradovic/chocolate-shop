@@ -26,4 +26,17 @@ public interface OrderDao extends JpaRepository<Order, Long> {
             @Param("orderId") Long orderId,
             @Param("customerId") Long customerId
     );
+
+    @Query("""
+    select distinct o
+    from Order o
+    left join fetch o.items i
+    left join fetch i.product p
+    where o.createdAt >= :from
+      and o.createdAt < :toExclusive
+""")
+    List<Order> findAllInPeriodWithItems(
+            @Param("from") java.time.LocalDateTime from,
+            @Param("toExclusive") java.time.LocalDateTime toExclusive
+    );
 }

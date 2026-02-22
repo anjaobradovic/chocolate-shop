@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8" />
+    <title th:text="#{admin.reports.title}">Reports</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/lang.js}"></script>
+
+    <style>
+        .toolbar { display:flex; gap:12px; flex-wrap:wrap; align-items:end; margin: 14px 0; padding: 14px; border: 1px solid #e8e8e8; border-radius: 14px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+        .toolbar label { display:block; font-size: 12px; opacity: .8; margin-bottom: 4px; }
+        .toolbar input, .toolbar select { padding: 9px 10px; border: 1px solid #ccc; border-radius: 12px; min-width: 160px; }
+        table { width:100%; border-collapse: collapse; margin-top: 14px; background:#fff; }
+        th, td { border: 1px solid #e8e8e8; padding: 10px; text-align:left; }
+        th a { color: inherit; text-decoration: none; }
+        .muted2 { opacity: .75; font-size: 13px; }
+        .right { text-align:right; }
+        tfoot td { font-weight: 800; }
+        .badge { display:inline-block; padding: 2px 10px; border:1px solid #ddd; border-radius:999px; font-size:12px; }
+    </style>
+</head>
+<body>
+
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="wrap">
+
+    <h1 th:text="#{admin.reports.heading}">Reporting</h1>
+
+    <form class="toolbar" th:action="@{/admin/reports}" method="get">
+        <div>
+            <label th:text="#{admin.reports.from}">From</label>
+            <input type="date" name="from" th:value="${from}" />
+        </div>
+
+        <div>
+            <label th:text="#{admin.reports.to}">To</label>
+            <input type="date" name="to" th:value="${to}" />
+        </div>
+
+        <div>
+            <label th:text="#{admin.reports.sortBy}">Sort by</label>
+            <select name="sortBy">
+                <option value="createdAt" th:selected="${sortBy=='createdAt'}" th:text="#{admin.reports.col.createdAt}">Created</option>
+                <option value="orderId" th:selected="${sortBy=='orderId'}" th:text="#{admin.reports.col.orderId}">Order</option>
+                <option value="customer" th:selected="${sortBy=='customer'}" th:text="#{admin.reports.col.customer}">Customer</option>
+                <option value="totalProducts" th:selected="${sortBy=='totalProducts'}" th:text="#{admin.reports.col.totalProducts}">Total products</option>
+                <option value="totalQuantity" th:selected="${sortBy=='totalQuantity'}" th:text="#{admin.reports.col.totalQuantity}">Total qty</option>
+                <option value="distinctProducts" th:selected="${sortBy=='distinctProducts'}" th:text="#{admin.reports.col.distinctProducts}">Distinct</option>
+                <option value="orderTotal" th:selected="${sortBy=='orderTotal'}" th:text="#{admin.reports.col.orderTotal}">Total</option>
+            </select>
+        </div>
+
+        <div>
+            <label th:text="#{admin.reports.dir}">Direction</label>
+            <select name="dir">
+                <option value="asc" th:selected="${dir=='asc'}" th:text="#{admin.reports.dir.asc}">ASC</option>
+                <option value="desc" th:selected="${dir=='desc'}" th:text="#{admin.reports.dir.desc}">DESC</option>
+            </select>
+        </div>
+
+        <div>
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" type="submit" th:text="#{admin.reports.apply}">Apply</button>
+            <a class="btn" th:href="@{/admin/reports}" th:text="#{admin.reports.reset}">Reset</a>
+        </div>
+    </form>
+
+    <div class="muted2" th:if="${from == null or to == null}" th:text="#{admin.reports.hint}">
+        Choose a date range to generate report.
+    </div>
+
+    <div class="muted2" th:if="${from != null and to != null and #lists.isEmpty(rows)}" th:text="#{admin.reports.empty}">
+        No orders for the selected period.
+    </div>
+
+    <table th:if="${from != null and to != null and !#lists.isEmpty(rows)}">
+        <thead>
+        <tr>
+            <th th:text="#{admin.reports.col.orderId}">Order</th>
+            <th th:text="#{admin.reports.col.createdAt}">Created</th>
+            <th th:text="#{admin.reports.col.customer}">Customer</th>
+            <th class="right" th:text="#{admin.reports.col.totalProducts}">Total products</th>
+            <th class="right" th:text="#{admin.reports.col.totalQuantity}">Total qty</th>
+            <th class="right" th:text="#{admin.reports.col.distinctProducts}">Distinct</th>
+            <th class="right" th:text="#{admin.reports.col.orderTotal}">Total</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="r : ${rows}">
+            <td th:text="${r.orderId}">1</td>
+            <td th:text="${#temporals.format(r.createdAt, 'dd.MM.yyyy HH:mm')}">22.02.2026 10:00</td>
+            <td th:text="${r.customerUsername}">anja</td>
+            <td class="right"><span class="badge" th:text="${r.totalProducts}">3</span></td>
+            <td class="right"><span class="badge" th:text="${r.totalQuantity}">7</span></td>
+            <td class="right"><span class="badge" th:text="${r.distinctProducts}">3</span></td>
+            <td class="right" th:text="${#numbers.formatDecimal(r.orderTotal, 1, 2)}">120.00</td>
+        </tr>
+        </tbody>
+
+        <tfoot>
+        <tr>
+            <td colspan="4" th:text="#{admin.reports.totalRow}">TOTAL</td>
+            <td class="right" th:text="${grandTotalQty}">0</td>
+            <td class="right">—</td>
+            <td class="right" th:text="${#numbers.formatDecimal(grandTotalPrice, 1, 2)}">0.00</td>
+        </tr>
+        </tfoot>
+    </table>
+
+</div>
+</body>
+</html>
