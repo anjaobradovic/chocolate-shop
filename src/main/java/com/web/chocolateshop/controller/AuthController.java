@@ -1,5 +1,6 @@
 package com.web.chocolateshop.controller;
 
+import com.web.chocolateshop.config.SessionKeys;
 import com.web.chocolateshop.model.User;
 import com.web.chocolateshop.model.enums.Role;
 import com.web.chocolateshop.service.UserService;
@@ -36,15 +37,12 @@ public class AuthController {
             BindingResult bindingResult,
             Model model
     ) {
-        if (bindingResult.hasErrors()) {
-            return "register";
-        }
+        if (bindingResult.hasErrors()) return "register";
 
         try {
             userService.register(user);
             return "redirect:/auth/register?success";
         } catch (IllegalArgumentException ex) {
-            // i18n: šaljemo ključ (ili možeš mapirati poruke na ključeve)
             model.addAttribute("error", ex.getMessage());
             return "register";
         }
@@ -68,9 +66,7 @@ public class AuthController {
         User loggedUser = userService.login(username, password);
 
         if (loggedUser == null) {
-            // provjera da li je korisnik blokiran (da prikažemo posebnu poruku)
             Optional<User> existing = userService.findByUsername(username);
-
             if (existing.isPresent() && existing.get().isBlocked()) {
                 model.addAttribute("errorKey", "auth.login.blocked");
             } else {
@@ -79,14 +75,23 @@ public class AuthController {
             return "login";
         }
 
-        // dodatna sigurnost: ako je admin, ok; ako je blocked, svakako ne bi prošao login,
-        // ali neka ostane kao "double check"
         if (loggedUser.isBlocked()) {
             model.addAttribute("errorKey", "auth.login.blocked");
             return "login";
         }
 
         session.setAttribute("loggedUser", loggedUser);
+
+
+        Object after = session.getAttribute(SessionKeys.AFTER_LOGIN_REDIRECT);
+
+
+        if (after instanceof String s && !s.isBlank()) {
+            session.removeAttribute(SessionKeys.AFTER_LOGIN_REDIRECT);
+
+            return "redirect:" + s;
+        }
+
         return "redirect:/";
     }
 
@@ -96,7 +101,6 @@ public class AuthController {
         return "redirect:/";
     }
 
-    // (Opcionalno) helper ako negdje kasnije bude trebalo:
     private boolean isAdmin(HttpSession session) {
         Object o = session.getAttribute("loggedUser");
         if (!(o instanceof User u)) return false;

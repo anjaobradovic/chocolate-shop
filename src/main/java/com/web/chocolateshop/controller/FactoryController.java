@@ -46,7 +46,7 @@ public class FactoryController {
         Factory saved = factoryService.save(factory);
         if (saved == null) {
             model.addAttribute("error",
-                    "Invalid input or TIN already exists. Name must be letters only, TIN must be a positive number, and location is required.");
+                    "Invalid input or TIN already exists. Name must be letters only, TIN must be a positive number, location is required, and image URL must start with http/https (if provided).");
             model.addAttribute("locations", locationService.findAll());
             model.addAttribute("factory", factory);
             return "factoriesForm";
@@ -83,10 +83,12 @@ public class FactoryController {
             factory.setLocation(existing.getLocation());
         }
 
+        // imageUrl dolazi iz forme automatski kroz @ModelAttribute ✅
+
         Factory updated = factoryService.update(factory);
         if (updated == null) {
             model.addAttribute("error",
-                    "Invalid input or TIN already exists. Name must be letters only, TIN must be a positive number, and location is required.");
+                    "Invalid input or TIN already exists. Name must be letters only, TIN must be a positive number, location is required, and image URL must start with http/https (if provided).");
             model.addAttribute("locations", locationService.findAll());
             model.addAttribute("factory", factory);
             return "factoriesForm";
@@ -103,7 +105,6 @@ public class FactoryController {
         model.addAttribute("factory", factory);
         return "factoryView";
     }
-
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id) {

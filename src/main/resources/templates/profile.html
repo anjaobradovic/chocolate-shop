@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="#{profile.title}">Moj profil</title>
+
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/lang.js}"></script>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<header class="nav">
+  <div class="nav-inner">
+
+    <a class="brand" th:href="@{/}">
+      <span class="brand-badge">🍫</span>
+      <span class="brand-text">
+        <span th:text="#{nav.brand}">Sweet like me</span>
+        <small th:text="#{app.name}">Chocolate Shop</small>
+      </span>
+    </a>
+
+    <div class="actions">
+      <button class="btn btn-ghost" type="button" onclick="setLang('sr')" th:text="#{nav.lang.sr}">SR</button>
+      <button class="btn btn-ghost" type="button" onclick="setLang('en')" th:text="#{nav.lang.en}">EN</button>
+
+      <div th:if="${!isLoggedIn}" style="display:flex; gap:10px; align-items:center;">
+        <a class="btn" th:href="@{/auth/login}" th:text="#{nav.login}">Prijava</a>
+        <a class="btn btn-primary" th:href="@{/auth/register}" th:text="#{nav.register}">Registracija</a>
+      </div>
+
+      <div th:if="${isLoggedIn}" style="display:flex; gap:10px; align-items:center;">
+        <span class="muted" th:text="#{nav.hello(${loggedUser.username})}">Zdravo!</span>
+        <a class="btn" th:href="@{/profile}" th:text="#{nav.profile}">Moj profil</a>
+
+        <form th:action="@{/auth/logout}" method="post" style="margin:0;">
+          <button class="btn" type="submit" th:text="#{nav.logout}">Odjava</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</header>
+
+<div class="wrap">
+
+  <h1 th:text="#{profile.heading}">Moj profil</h1>
+
+  <div th:if="${param.success}" class="ok" th:text="#{profile.saved}">Sačuvano ✅</div>
+  <div th:if="${param.forbidden}" class="err" th:text="#{profile.order.forbidden}">Forbidden</div>
+
+  <div th:if="${error}" class="err" th:text="${error}">Greška</div>
+
+  <div class="card">
+    <h2 style="margin-top:0;" th:text="#{profile.basic}">Osnovne informacije</h2>
+
+    <form th:action="@{/profile}" th:object="${profile}" method="post">
+      <div style="display:flex; gap:14px; flex-wrap:wrap;">
+
+        <div class="field">
+          <label th:text="#{profile.field.username}">Username</label>
+          <input type="text" th:field="*{username}">
+          <div class="muted" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
+        </div>
+
+        <div class="field">
+          <label th:text="#{profile.field.email}">Email</label>
+          <input type="email" th:field="*{email}">
+          <div class="muted" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+        </div>
+
+        <div class="field">
+          <label th:text="#{profile.field.name}">Name</label>
+          <input type="text" th:field="*{name}">
+          <div class="muted" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+        </div>
+
+        <div class="field">
+          <label th:text="#{profile.field.subname}">Surname</label>
+          <input type="text" th:field="*{subname}">
+          <div class="muted" th:if="${#fields.hasErrors('subname')}" th:errors="*{subname}"></div>
+        </div>
+
+        <div class="field">
+          <label th:text="#{profile.field.bornDate}">Born date</label>
+          <input type="date" th:field="*{bornDate}">
+          <div class="muted" th:if="${#fields.hasErrors('bornDate')}" th:errors="*{bornDate}"></div>
+        </div>
+
+      </div>
+
+      <div style="margin-top:12px;">
+        <button class="btn btn-primary" type="submit" th:text="#{profile.save}">Sačuvaj izmjene</button>
+      </div>
+    </form>
+  </div>
+
+  <div style="height:16px;"></div>
+
+  <div class="card">
+    <h2 style="margin-top:0;" th:text="#{profile.orders}">Moje porudžbine</h2>
+
+    <div th:if="${#lists.isEmpty(orders)}" class="muted" th:text="#{profile.orders.empty}">Nema porudžbina.</div>
+
+    <table class="table" th:if="${!#lists.isEmpty(orders)}">
+      <thead>
+      <tr>
+        <th th:text="#{profile.orders.col.id}">ID</th>
+        <th th:text="#{profile.orders.col.date}">Datum</th>
+        <th class="right" th:text="#{profile.orders.col.total}">Ukupno</th>
+        <th class="right" th:text="#{profile.orders.col.actions}">Akcije</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="o : ${orders}">
+        <td th:text="${o.id}">1</td>
+        <td th:text="${#temporals.format(o.createdAt, 'dd.MM.yyyy HH:mm')}">22.02.2026 03:48</td>
+        <td class="right" th:text="${#numbers.formatDecimal(o.total, 1, 2)}">0.00</td>
+        <td class="right">
+          <a class="btn" th:href="@{/profile/orders/{id}(id=${o.id})}" th:text="#{profile.orders.details}">Detalji</a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

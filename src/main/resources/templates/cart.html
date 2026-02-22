@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Korpa</title>
+
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background:#fafafa; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 12px; cursor:pointer; text-decoration:none; display:inline-block; }
+    .btn-primary { background:#111; color:#fff; border-color:#111; }
+    .btn-danger { border-color:#ff6b6b; }
+    .btn-danger:hover { background:#fff5f5; }
+    .card { background:#fff; border:1px solid #e7e7e7; border-radius: 16px; padding: 16px; margin-top: 14px; box-shadow: 0 8px 26px rgba(0,0,0,.04); }
+    table { width:100%; border-collapse: separate; border-spacing:0; margin-top: 10px; overflow:hidden; border-radius: 14px; }
+    th, td { border-bottom: 1px solid #eee; padding: 12px; text-align:left; vertical-align: top; }
+    th { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; opacity:.8; background:#fcfcfc; }
+    tr:last-child td { border-bottom:none; }
+    img { width: 90px; height: 70px; object-fit: cover; border-radius: 12px; border: 1px solid #eee; }
+    .muted { opacity:.72; }
+    .right { text-align:right; }
+    .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .msg { padding:10px 12px; border-radius:12px; margin-top:12px; }
+    .msg-ok { background:#ecfdf5; border:1px solid #34d399; }
+    .msg-err { background:#fef2f2; border:1px solid #f87171; }
+    .pill { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid #eee; border-radius: 999px; background:#fff; }
+    .total { font-size: 28px; font-weight: 800; margin: 10px 0 0; }
+    .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    @media (max-width: 800px){ .grid2 { grid-template-columns: 1fr; } }
+    input[type="number"] { padding:8px; border-radius:12px; border:1px solid #ddd; width: 120px; }
+    .note { padding:10px 12px; border-radius: 12px; border:1px dashed #ddd; background:#fff; }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="btn" th:href="@{/}">← Nazad na početnu</a>
+  </div>
+
+  <h1 style="margin-top:14px;">Korpa</h1>
+
+  <!-- Flash poruke -->
+  <div th:if="${success}" class="msg msg-ok" th:text="${success}">OK</div>
+  <div th:if="${error}" class="msg msg-err" th:text="${error}">ERR</div>
+
+  <div th:if="${cart == null or cart.empty}" class="card muted">Korpa je prazna.</div>
+
+  <div th:if="${cart != null and !cart.empty}" class="card"
+       th:attr="data-grand=${grandTotal},
+                data-has-card=${hasCard},
+                data-card-points=${cardPoints}">
+
+    <table>
+      <thead>
+      <tr>
+        <th>Slika</th>
+        <th>Proizvod</th>
+        <th>Kategorija</th>
+        <th>Fabrika</th>
+        <th class="right">Cijena</th>
+        <th>Količina</th>
+        <th class="right">Ukupno</th>
+        <th>Akcija</th>
+      </tr>
+      </thead>
+
+      <tbody>
+      <tr th:each="it : ${cart.items}">
+
+        <!-- Slika -->
+        <td>
+          <img th:if="${it.product != null and it.product.imageUrl != null and !#strings.isEmpty(it.product.imageUrl)}"
+               th:src="${it.product.imageUrl}" alt="img"/>
+          <span th:if="${it.product == null or it.product.imageUrl == null or #strings.isEmpty(it.product.imageUrl)}">—</span>
+        </td>
+
+        <!-- Naziv -->
+        <td>
+          <a th:if="${it.product != null}"
+             th:href="@{/products/{id}(id=${it.product.id})}"
+             th:text="${it.product.name}"
+             style="font-weight:700; text-decoration:none;">Name</a>
+
+          <span th:if="${it.product == null}" class="muted">Proizvod nije dostupan</span>
+
+          <div class="muted" th:if="${it.product != null and it.product.isDiscountActive(today)}">
+            Popust: <b><span th:text="${it.product.discountPercent}"></span>%</b>
+          </div>
+        </td>
+
+        <!-- Kategorija (null-safe) -->
+        <td th:text="${it.product != null and it.product.category != null ? it.product.category.name : '-'}">-</td>
+
+        <!-- Fabrika (null-safe) -->
+        <td th:text="${it.product != null and it.product.factory != null ? it.product.factory.name : '-'}">-</td>
+
+        <!-- Jedinična cijena -->
+        <td class="right"
+            th:text="${#numbers.formatDecimal(it.getUnitPrice(today), 1, 'COMMA', 2, 'POINT')}">0,00</td>
+
+        <!-- Update količine -->
+        <td>
+          <form th:action="@{/cart/update}" method="post" style="display:flex; gap:8px; align-items:center; margin:0;">
+            <input type="hidden" name="productId" th:value="${it.product != null ? it.product.id : it.productId}">
+            <input type="number" name="qty" min="1" th:value="${it.quantity}">
+            <button class="btn" type="submit">Snimi</button>
+          </form>
+        </td>
+
+        <!-- Ukupno -->
+        <td class="right"
+            th:text="${#numbers.formatDecimal(it.getTotal(today), 1, 'COMMA', 2, 'POINT')}">0,00</td>
+
+        <!-- Remove -->
+        <td>
+          <form th:action="@{/cart/remove}" method="post" style="margin:0;">
+            <input type="hidden" name="productId" th:value="${it.product != null ? it.product.id : it.productId}">
+            <button class="btn btn-danger" type="submit">Obriši</button>
+          </form>
+        </td>
+
+      </tr>
+      </tbody>
+    </table>
+
+    <div class="grid2">
+      <!-- Lijevo: total + UI preview popusta -->
+      <div>
+        <div class="total">
+          Ukupno:
+          <span id="grandTotalText"
+                th:text="${#numbers.formatDecimal(grandTotal, 1, 'COMMA', 2, 'POINT')}">0,00</span>
+        </div>
+
+        <div id="appliedBox" class="note" style="margin-top:10px; display:none;">
+          Primijenjen popust: <b id="appliedDiscount">0%</b><br>
+          Novo ukupno: <b id="appliedTotal">0,00</b>
+        </div>
+
+        <div id="warnBox" class="msg msg-err" style="display:none; margin-top:10px;"></div>
+      </div>
+
+      <!-- Desno: loyalty + checkout + clear -->
+      <div style="display:flex; flex-direction:column; gap:10px; align-items:flex-start;">
+
+        <div th:if="${isLoggedIn and hasCard}" class="pill muted">
+          Loyalty bodovi: <b th:text="${cardPoints}">0</b>
+          <span>• max 10 po kupovini</span>
+        </div>
+
+        <div th:if="${isLoggedIn and !hasCard}" class="pill muted">
+          Nemaš loyalty karticu — možeš kupiti bez popusta ili poslati zahtjev.
+        </div>
+
+        <!-- Checkout -->
+        <form th:action="@{/cart/checkout}" method="post" class="row" style="margin:0;">
+          <label class="muted">Iskoristi bodove (0–10):</label>
+
+          <input id="pointsInput" type="number" name="points" min="0" max="10" value="0"
+                 th:disabled="${!isLoggedIn or !hasCard}">
+
+          <button class="btn" type="button" id="applyBtn"
+                  th:disabled="${!isLoggedIn}">
+            Primijeni
+          </button>
+
+          <button class="btn btn-primary" type="submit"
+                  th:disabled="${!isLoggedIn}">
+            Kupi sve iz korpe
+          </button>
+
+          <span th:if="${!isLoggedIn}" class="muted">(Prijavi se da bi kupila.)</span>
+        </form>
+
+        <!-- Request loyalty -->
+        <div th:if="${isLoggedIn and !isAdmin and !hasCard}" class="muted">
+          <div th:if="${hasPendingRequest}">
+            Zahtjev za loyalty karticu je poslat i čeka odobrenje admina ⏳
+          </div>
+
+          <form th:unless="${hasPendingRequest}"
+                th:action="@{/loyalty/request}" method="post" style="margin:0;">
+            <button class="btn" type="submit">Zatraži loyalty karticu</button>
+          </form>
+        </div>
+
+        <form th:action="@{/cart/clear}" method="post" style="margin:0;">
+          <button class="btn" type="submit">Isprazni korpu</button>
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  (function () {
+    const wrapCard = document.querySelector(".card[data-grand]");
+    if (!wrapCard) return;
+
+    const hasCard = String(wrapCard.dataset.hasCard) === "true";
+    const cardPoints = parseInt(wrapCard.dataset.cardPoints || "0", 10);
+    const grand = parseFloat(wrapCard.dataset.grand || "0");
+
+    const pointsInput = document.getElementById("pointsInput");
+    const applyBtn = document.getElementById("applyBtn");
+    const warnBox = document.getElementById("warnBox");
+    const appliedBox = document.getElementById("appliedBox");
+    const appliedDiscount = document.getElementById("appliedDiscount");
+    const appliedTotal = document.getElementById("appliedTotal");
+
+    function fmt2(x){
+      return (Math.round(x * 100) / 100).toFixed(2).replace(".", ",");
+    }
+
+    function warn(msg){
+      warnBox.style.display = "block";
+      warnBox.textContent = msg;
+      appliedBox.style.display = "none";
+    }
+
+    function clearWarn(){
+      warnBox.style.display = "none";
+      warnBox.textContent = "";
+    }
+
+    if (applyBtn) {
+      applyBtn.addEventListener("click", function () {
+        clearWarn();
+
+        const requested = parseInt((pointsInput?.value || "0"), 10) || 0;
+
+        if (!hasCard) return warn("Nemaš loyalty karticu. Ne možeš primijeniti bodove.");
+        if (requested < 0 || requested > 10) return warn("Bodovi moraju biti u opsegu 0–10.");
+        if (requested > cardPoints) return warn("Nemaš toliko bodova. Dostupno: " + cardPoints + ".");
+
+        // 1 bod = 5% (max 10 bodova => max 50%)
+        const discountPercent = requested * 5;
+        const newTotal = grand * (1 - discountPercent / 100);
+
+        appliedDiscount.textContent = discountPercent + "%";
+        appliedTotal.textContent = fmt2(newTotal);
+        appliedBox.style.display = "block";
+      });
+    }
+  })();
+</script>
+
+</body>
+</html>

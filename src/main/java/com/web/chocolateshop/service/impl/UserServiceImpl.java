@@ -137,4 +137,39 @@ public class UserServiceImpl implements UserService {
         return userRepository.findAll(spec, Sort.by(direction, prop));
     }
 
+    @Override
+    public User updateProfile(long userId, String username, String email, String name, String subname, LocalDate bornDate) {
+
+        User u = userRepository.findById(userId).orElseThrow();
+
+        String newUsername = username == null ? "" : username.trim();
+        String newEmail = email == null ? "" : email.trim();
+
+        // date checks (isti kao register)
+        LocalDate today = LocalDate.now();
+        LocalDate minDate = today.minusYears(100);
+
+        if (bornDate == null) throw new IllegalArgumentException("Born date is required.");
+        if (bornDate.isAfter(today)) throw new IllegalArgumentException("Can not be in the future.");
+        if (bornDate.isBefore(minDate)) throw new IllegalArgumentException("Can not be older than 100 years");
+
+        // username unique (ako se mijenja)
+        if (!newUsername.equalsIgnoreCase(u.getUsername()) && userRepository.existsByUsername(newUsername)) {
+            throw new IllegalArgumentException("Username already exist.");
+        }
+
+        // email unique (ako se mijenja)
+        if (!newEmail.equalsIgnoreCase(u.getEmail()) && userRepository.existsByEmail(newEmail)) {
+            throw new IllegalArgumentException("Email already exist.");
+        }
+
+        u.setUsername(newUsername);
+        u.setEmail(newEmail);
+        u.setName(name);
+        u.setSubname(subname);
+        u.setBornDate(bornDate);
+
+        return userRepository.save(u);
+    }
+
 }

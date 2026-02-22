@@ -20,4 +20,6 @@ public interface UserService {
     // ADMIN - block/unblock
     void blockUser(Long userId);
     void unblockUser(Long userId);
+
+    User updateProfile(long userId, String username, String email, String name, String subname, java.time.LocalDate bornDate);
 }

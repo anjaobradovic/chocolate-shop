@@ -22,4 +22,5 @@ public interface ProductService {
     List<Product> sortInMemory(List<Product> list,
                                ProductSearchCriteria criteria,
                                boolean isAdmin);
+    Product getByIdWithCategoryAndFactory(Long id);
 }

@@ -9,9 +9,11 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ProductDao extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
+
     boolean existsByNameIgnoreCase(String name);
     boolean existsByCodeIgnoreCase(String code);
     Optional<Product> findFirstByNameIgnoreCase(String name);
+    Optional<Product> findFirstByCodeIgnoreCase(String code);
 
     @Query("""
         select p
@@ -22,4 +24,12 @@ public interface ProductDao extends JpaRepository<Product, Long>, JpaSpecificati
         order by p.discountUntil asc
     """)
     List<Product> findActiveDiscountProducts(@Param("today") LocalDate today);
+
+    @Query("""
+        select p from Product p
+        left join fetch p.category
+        left join fetch p.factory
+        where p.id = :id
+    """)
+    Optional<Product> findByIdWithCategoryAndFactory(@Param("id") Long id);
 }
