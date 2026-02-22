@@ -28,44 +28,8 @@
 
 <body>
 
-<!-- NAVBAR -->
-<header class="nav">
-  <div class="nav-inner">
-
-    <a class="brand" th:href="@{/}">
-      <span class="brand-badge">🍫</span>
-      <span class="brand-text">
-        <span th:text="#{nav.brand}">Sweet like me</span>
-        <small th:text="#{app.name}">Chocolate Shop</small>
-      </span>
-    </a>
-
-    <div class="actions">
-      <!-- Language -->
-      <button class="btn btn-ghost" type="button" onclick="setLang('sr')" th:text="#{nav.lang.sr}">SR</button>
-      <button class="btn btn-ghost" type="button" onclick="setLang('en')" th:text="#{nav.lang.en}">EN</button>
-
-      <!-- GUEST -->
-      <div th:if="${!isLoggedIn}" style="display:flex; gap:10px; align-items:center;">
-        <a class="btn" th:href="@{/auth/login}" th:text="#{nav.login}">Log in</a>
-        <a class="btn btn-primary" th:href="@{/auth/register}" th:text="#{nav.register}">Sign up</a>
-      </div>
-
-      <!-- LOGGED IN -->
-      <div th:if="${isLoggedIn}" style="display:flex; gap:10px; align-items:center;">
-        <span class="muted" th:text="#{nav.hello(${loggedUser.username})}">Hi!</span>
-
-        <a class="btn" th:href="@{/profile}" th:text="#{nav.profile}">My profile</a>
-
-        <form th:action="@{/auth/logout}" method="post" style="margin:0;">
-          <button class="btn" type="submit" th:text="#{nav.logout}">Log out</button>
-        </form>
-      </div>
-    </div>
-
-  </div>
-</header>
-
+<!-- NAVBAR (tvoj) -->
+<div th:replace="fragments/navbar :: navbar"></div>
 
 <div class="wrap">
 
@@ -89,7 +53,10 @@
     <a class="btn" th:href="@{/locations/new}" th:text="#{index.admin.addLocation}">+ Location</a>
     <a class="btn" th:href="@{/factories/new}" th:text="#{index.admin.addFactory}">+ Factory</a>
     <a class="btn" th:href="@{/loyalty/admin/requests}" th:text="#{index.admin.loyaltyRequests}">Loyalty requests</a>
+
+    <!-- OVO JE SPECIFIKACIJA: definisanje akcije -->
     <a class="btn btn-primary" th:href="@{/admin/actions}" th:text="#{index.admin.defineDiscount}">Define discount</a>
+
     <a class="btn" th:href="@{/admin/users}" th:text="#{index.admin.users}">Users</a>
   </div>
 

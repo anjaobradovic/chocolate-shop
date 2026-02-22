@@ -22,18 +22,28 @@ public class AdminActionsController {
         this.productService = productService;
     }
 
-    private void requireAdmin(HttpSession session) {
+    private User requireAdmin(HttpSession session) {
         Object o = session.getAttribute("loggedUser");
         if (!(o instanceof User u) || u.getRole() != Role.ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
+        return u;
     }
 
     @GetMapping
     public String page(HttpSession session, Model model) {
-        requireAdmin(session);
+        User admin = requireAdmin(session);
+
+        LocalDate today = LocalDate.now();
+
+        // navbar state
+        model.addAttribute("isLoggedIn", true);
+        model.addAttribute("loggedUser", admin);
+
+        // page state
         model.addAttribute("products", productService.findAll());
-        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("today", today);
+
         return "admin/actions";
     }
 
@@ -45,9 +55,18 @@ public class AdminActionsController {
             HttpSession session
     ) {
         requireAdmin(session);
+
+        if (percent < 1 || percent > 100) {
+            return "redirect:/admin/actions?badPercent";
+        }
+
         LocalDate date = LocalDate.parse(until);
+        if (date.isBefore(LocalDate.now())) {
+            return "redirect:/admin/actions?badDate";
+        }
+
         productService.setDiscount(productId, percent, date);
-        return "redirect:/admin/actions";
+        return "redirect:/admin/actions?saved";
     }
 
     @PostMapping("/clear")
@@ -57,6 +76,6 @@ public class AdminActionsController {
     ) {
         requireAdmin(session);
         productService.clearDiscount(productId);
-        return "redirect:/admin/actions";
+        return "redirect:/admin/actions?cleared";
     }
 }

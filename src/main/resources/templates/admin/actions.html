@@ -1,72 +1,97 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
 <head>
     <meta charset="UTF-8" />
-    <title>Admin - Akcije</title>
+    <title th:text="#{admin.actions.title}">Admin - Actions</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/lang.js}"></script>
+
     <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
         .wrap { max-width: 900px; margin: 0 auto; }
-        form { display:flex; gap:12px; flex-wrap:wrap; align-items:end; padding: 12px; border:1px solid #ddd; border-radius: 10px; }
+        form { display:flex; gap:12px; flex-wrap:wrap; align-items:end; padding: 12px; border:1px solid #ddd; border-radius: 10px; background:#fff; }
         label { display:block; font-size: 12px; opacity: .8; margin-bottom: 4px; }
         input, select { padding: 8px; border: 1px solid #ccc; border-radius: 8px; min-width: 220px; }
         .small { min-width: 140px; }
-        .btn { padding: 9px 14px; border: 1px solid #333; background: #fff; border-radius: 10px; cursor:pointer; }
-        .btn-primary { background:#111; color:#fff; border-color:#111; }
-        table { width:100%; border-collapse: collapse; margin-top: 16px; }
+        table { width:100%; border-collapse: collapse; margin-top: 16px; background:#fff; }
         th, td { border: 1px solid #ddd; padding: 10px; text-align:left; }
         .badge { padding: 2px 8px; border-radius: 999px; border:1px solid #ddd; font-size: 12px; }
+        .muted2 { opacity:.75; }
+        .msg { margin-top:12px; padding:10px 12px; border-radius:12px; border:1px solid #e8e8e8; background:#fff; }
+        .ok { border-color: rgba(46,233,201,.35); }
+        .err { border-color: rgba(255,92,122,.35); }
     </style>
 </head>
+
 <body>
-<div class="wrap">
-    <h1>Definisanje akcije</h1>
-    <a class="btn" th:href="@{/}">← Nazad na početnu</a>
+
+<!-- NAVBAR (tvoj fragment) -->
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="wrap" style="padding: 16px;">
+
+    <h1 th:text="#{admin.actions.heading}">Definisanje akcije</h1>
+
+    <a class="btn" th:href="@{/}" th:text="#{admin.actions.back}">← Nazad</a>
+
+    <!-- FLASH -->
+    <div th:if="${param.saved}" class="msg ok" th:text="#{admin.actions.msg.saved}">Sačuvano ✅</div>
+    <div th:if="${param.cleared}" class="msg ok" th:text="#{admin.actions.msg.cleared}">Uklonjeno ✅</div>
+    <div th:if="${param.badPercent}" class="msg err" th:text="#{admin.actions.msg.badPercent}">Loš procenat.</div>
+    <div th:if="${param.badDate}" class="msg err" th:text="#{admin.actions.msg.badDate}">Loš datum.</div>
 
     <form th:action="@{/admin/actions}" method="post" style="margin-top:12px;">
         <div>
-            <label>Proizvod</label>
+            <label th:text="#{admin.actions.form.product}">Proizvod</label>
             <select name="productId" required>
                 <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option>
             </select>
         </div>
 
         <div>
-            <label>Procenat (1-100)</label>
+            <label th:text="#{admin.actions.form.percent}">Procenat (1-100)</label>
             <input class="small" type="number" name="percent" min="1" max="100" required />
         </div>
 
         <div>
-            <label>Važi do (YYYY-MM-DD)</label>
+            <label th:text="#{admin.actions.form.until}">Važi do</label>
             <input class="small" type="date" name="until" th:attr="min=${today}" required />
         </div>
 
-        <button class="btn btn-primary" type="submit">Sačuvaj akciju</button>
+        <button class="btn btn-primary" type="submit" th:text="#{admin.actions.form.save}">Sačuvaj akciju</button>
     </form>
 
-    <h2 style="margin-top:18px;">Aktivne akcije</h2>
+    <h2 style="margin-top:18px;" th:text="#{admin.actions.active.title}">Aktivne akcije</h2>
+
+    <div class="muted2" th:if="${#lists.isEmpty(products)}" th:text="#{admin.actions.active.empty}">
+        Nema proizvoda.
+    </div>
+
     <table>
         <thead>
         <tr>
-            <th>Proizvod</th>
-            <th>Popust</th>
-            <th>Do</th>
-            <th>Akcija</th>
+            <th th:text="#{admin.actions.table.product}">Proizvod</th>
+            <th th:text="#{admin.actions.table.discount}">Popust</th>
+            <th th:text="#{admin.actions.table.until}">Do</th>
+            <th th:text="#{admin.actions.table.action}">Akcija</th>
         </tr>
         </thead>
+
         <tbody>
         <tr th:each="p : ${products}" th:if="${p.isDiscountActive(today)}">
-            <td th:text="${p.name}"></td>
-            <td><span class="badge" th:text="${p.discountPercent + '%'}"></span></td>
-            <td th:text="${p.discountUntil}"></td>
+            <td th:text="${p.name}">Proizvod</td>
+            <td><span class="badge" th:text="${p.discountPercent + '%'}">10%</span></td>
+            <td th:text="${p.discountUntil}">2026-02-22</td>
             <td>
                 <form th:action="@{/admin/actions/clear}" method="post" style="margin:0;">
                     <input type="hidden" name="productId" th:value="${p.id}" />
-                    <button class="btn" type="submit">Ukloni akciju</button>
+                    <button class="btn" type="submit" th:text="#{admin.actions.table.clear}">Ukloni</button>
                 </form>
             </td>
         </tr>
         </tbody>
     </table>
+
 </div>
 </body>
 </html>
