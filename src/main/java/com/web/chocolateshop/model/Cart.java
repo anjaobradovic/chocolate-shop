@@ -1,6 +1,8 @@
 package com.web.chocolateshop.model;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -56,9 +58,14 @@ public class Cart implements Serializable {
         return it == null ? 0 : it.getQuantity();
     }
 
-    public double getGrandTotal(LocalDate today) {
-        return items.values().stream()
-                .mapToDouble(it -> it.getTotal(today))
-                .sum();
+    // 🔥 NOVO: BigDecimal total
+    public BigDecimal getGrandTotal(LocalDate today) {
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (CartItem it : items.values()) {
+            total = total.add(it.getTotal(today));
+        }
+
+        return total.setScale(2, RoundingMode.HALF_UP);
     }
 }

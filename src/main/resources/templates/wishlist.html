@@ -41,7 +41,7 @@
                 <a th:href="@{/products/{id}(id=${it.product.id})}"
                    th:text="${it.product.name}">Proizvod</a>
             </td>
-            <td th:text="${#numbers.formatDecimal(it.product.price, 1, 2)}">0.00</td>
+            <td th:text="${#numbers.formatDecimal(it.product.price, 1, 2) + ' RSD'}">0.00 RSD</td>
             <td>
                 <form th:action="@{/wishlist/remove}" method="post" style="margin:0;">
                     <input type="hidden" name="productId" th:value="${it.product.id}">

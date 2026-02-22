@@ -119,7 +119,7 @@
       <tr th:each="o : ${orders}">
         <td th:text="${o.id}">1</td>
         <td th:text="${#temporals.format(o.createdAt, 'dd.MM.yyyy HH:mm')}">22.02.2026 03:48</td>
-        <td class="right" th:text="${#numbers.formatDecimal(o.total, 1, 2)}">0.00</td>
+        <td class="right" th:text="${#numbers.formatDecimal(o.total, 1, 2) + ' RSD'}">0.00 RSD</td>
         <td class="right">
           <a class="btn" th:href="@{/profile/orders/{id}(id=${o.id})}" th:text="#{profile.orders.details}">Detalji</a>
         </td>
@@ -157,7 +157,7 @@
              th:text="${it.product.name}">Proizvod</a>
         </td>
 
-        <td class="right" th:text="${#numbers.formatDecimal(it.product.price, 1, 2)}">0.00</td>
+        <td class="right" th:text="${#numbers.formatDecimal(o.total, 1, 2) + ' RSD'}">0.00 RSD</td>
 
         <td>
           <span th:if="${it.product.quantity > 0}" th:text="#{profile.wishlist.status.available}">Dostupan</span>

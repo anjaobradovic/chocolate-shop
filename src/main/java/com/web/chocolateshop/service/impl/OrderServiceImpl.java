@@ -35,6 +35,12 @@ public class OrderServiceImpl implements OrderService {
         return orderDao.findById(id).orElse(null);
     }
 
+    // ✅ KLJUČNO: ovaj method koristi Controller za /orders/{id}
+    @Override
+    public Order findOneWithItems(Long orderId) {
+        return orderDao.findByIdWithItems(orderId).orElse(null);
+    }
+
     @Transactional
     @Override
     public Order checkout(User customer, Cart cart, int pointsToUse) {
@@ -70,8 +76,8 @@ public class OrderServiceImpl implements OrderService {
                 throw new IllegalArgumentException("Nema dovoljno na stanju za: " + p.getName());
             }
 
-            BigDecimal unit = BigDecimal.valueOf(it.getUnitPrice(today));
-            BigDecimal line = unit.multiply(BigDecimal.valueOf(qty));
+            BigDecimal unit = p.getDiscountedPrice(today);
+            BigDecimal line = unit.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
 
             OrderItem oi = new OrderItem();
             oi.setOrder(order);
@@ -95,10 +101,8 @@ public class OrderServiceImpl implements OrderService {
         int discountPercent = 0;
 
         if (pointsToUse > 0) {
-
             if (card == null)
                 throw new IllegalArgumentException("Nemaš loyalty karticu.");
-
             if (card.getPoints() < pointsToUse)
                 throw new IllegalArgumentException("Nemaš dovoljno bodova.");
 
@@ -111,8 +115,7 @@ public class OrderServiceImpl implements OrderService {
                 .divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
 
         BigDecimal totalAfterDiscount =
-                subtotal.multiply(multiplier)
-                        .setScale(2, RoundingMode.HALF_UP);
+                subtotal.multiply(multiplier).setScale(2, RoundingMode.HALF_UP);
 
         int earned = totalAfterDiscount
                 .divideToIntegralValue(BigDecimal.valueOf(5000))

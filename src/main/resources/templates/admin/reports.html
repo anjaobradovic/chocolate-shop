@@ -96,7 +96,7 @@
             <td class="right"><span class="badge" th:text="${r.totalProducts}">3</span></td>
             <td class="right"><span class="badge" th:text="${r.totalQuantity}">7</span></td>
             <td class="right"><span class="badge" th:text="${r.distinctProducts}">3</span></td>
-            <td class="right" th:text="${#numbers.formatDecimal(r.orderTotal, 1, 2)}">120.00</td>
+            <td class="right" th:text="${#numbers.formatDecimal(r.orderTotal, 1, 2) + ' RSD'}">120.00 RSD</td>
         </tr>
         </tbody>
 
@@ -105,7 +105,7 @@
             <td colspan="4" th:text="#{admin.reports.totalRow}">TOTAL</td>
             <td class="right" th:text="${grandTotalQty}">0</td>
             <td class="right">—</td>
-            <td class="right" th:text="${#numbers.formatDecimal(grandTotalPrice, 1, 2)}">0.00</td>
+            <td class="right" th:text="${#numbers.formatDecimal(grandTotalPrice, 1, 2) + ' RSD'}">0.00 RSD</td>
         </tr>
         </tfoot>
     </table>

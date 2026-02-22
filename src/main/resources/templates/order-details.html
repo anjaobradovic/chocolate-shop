@@ -66,10 +66,15 @@
       </thead>
       <tbody>
       <tr th:each="it : ${order.items}">
-        <td th:text="${it.product.name}">Naziv</td>
-        <td class="right" th:text="${#numbers.formatDecimal(it.unitPrice, 1, 2)}">0.00</td>
+        <td th:text="${it.product != null ? it.product.name : '(obrisan proizvod)'}">Naziv</td>
+
+        <td class="right"
+            th:text="${#numbers.formatDecimal(it.unitPrice, 1, 2) + ' RSD'}">0.00 RSD</td>
+
         <td class="right" th:text="${it.quantity}">1</td>
-        <td class="right" th:text="${#numbers.formatDecimal(it.lineTotal, 1, 2)}">0.00</td>
+
+        <td class="right"
+            th:text="${#numbers.formatDecimal(it.lineTotal, 1, 2) + ' RSD'}">0.00 RSD</td>
       </tr>
       </tbody>
     </table>

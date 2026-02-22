@@ -1,6 +1,9 @@
 package com.web.chocolateshop.model;
 
 import jakarta.persistence.*;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 
 @Entity
@@ -25,8 +28,9 @@ public class Product {
     @JoinColumn(name = "factory_id", nullable = false)
     private Factory factory;
 
-    @Column(nullable = false)
-    private float price;
+    // ✅ RSD price as BigDecimal (safe for money)
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal price = BigDecimal.ZERO;
 
     @Column(nullable = false, length = 500)
     private String imageUrl;
@@ -63,8 +67,15 @@ public class Product {
     public Factory getFactory() { return factory; }
     public void setFactory(Factory factory) { this.factory = factory; }
 
-    public float getPrice() { return price; }
-    public void setPrice(float price) { this.price = price; }
+    public BigDecimal getPrice() { return price; }
+
+    public void setPrice(BigDecimal price) {
+        if (price == null) {
+            this.price = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            return;
+        }
+        this.price = price.setScale(2, RoundingMode.HALF_UP);
+    }
 
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
@@ -90,8 +101,12 @@ public class Product {
     }
 
     @Transient
-    public float getDiscountedPrice(LocalDate today) {
+    public BigDecimal getDiscountedPrice(LocalDate today) {
         if (!isDiscountActive(today)) return price;
-        return price * (100 - discountPercent) / 100.0f;
+
+        BigDecimal multiplier = BigDecimal.valueOf(100 - discountPercent)
+                .divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+
+        return price.multiply(multiplier).setScale(2, RoundingMode.HALF_UP);
     }
 }

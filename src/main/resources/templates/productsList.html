@@ -3,69 +3,93 @@
 <head>
   <meta charset="UTF-8">
   <title th:text="#{products.title}">Products</title>
+
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/lang.js}"></script>
+
+  <style>
+    .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0;}
+    .table{width:100%;border-collapse:collapse;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:14px;overflow:hidden;}
+    th,td{padding:12px;border-bottom:1px solid rgba(0,0,0,.06);text-align:left;}
+    th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;opacity:.8;background:rgba(0,0,0,.02);}
+    tr:last-child td{border-bottom:none;}
+    .right{text-align:right;}
+    .img{width:120px;height:80px;object-fit:cover;border-radius:12px;border:1px solid rgba(0,0,0,.06);}
+    .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+    .msg-ok{margin:12px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(46,233,201,.35);background:rgba(46,233,201,.10);}
+    .msg-err{margin:12px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,92,122,.35);background:rgba(255,92,122,.10);}
+  </style>
 </head>
 <body>
 
-<div style="margin-bottom: 12px;">
-  <button type="button" onclick="setLang('sr')">SR</button>
-  <button type="button" onclick="setLang('en')">EN</button>
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="wrap">
+
+  <div class="toolbar">
+    <h1 style="margin:0;" th:text="#{products.heading.list}">All products</h1>
+    <a class="btn btn-primary" th:href="@{/products/new}" th:text="#{products.addNew}">+ Add new product</a>
+  </div>
+
+  <div th:if="${successKey}" class="msg-ok" th:text="#{${successKey}}"></div>
+
+  <div th:if="${errorKey}" class="msg-err" th:text="#{${errorKey}}"></div>
+  <div th:if="${error}" class="msg-err" th:text="${error}"></div>
+
+  <div th:if="${#lists.isEmpty(products)}" class="muted" th:text="#{products.empty}">
+    No products yet.
+  </div>
+
+  <table class="table" th:if="${!#lists.isEmpty(products)}">
+    <thead>
+    <tr>
+      <th th:text="#{common.id}">ID</th>
+      <th th:text="#{product.fields.imageUrl}">Image</th>
+      <th th:text="#{common.name}">Name</th>
+      <th class="right" th:text="#{product.fields.price}">Price</th>
+      <th class="right" th:text="#{product.fields.quantity}">Qty</th>
+      <th th:text="#{product.fields.category}">Category</th>
+      <th th:text="#{product.fields.factory}">Factory</th>
+      <th class="right" th:text="#{common.actions}">Actions</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="p : ${products}">
+      <td th:text="${p.id}">1</td>
+
+      <td>
+        <img class="img" th:if="${p.imageUrl != null and !#strings.isEmpty(p.imageUrl)}"
+             th:src="@{${p.imageUrl}}" alt="img">
+        <span th:if="${p.imageUrl == null or #strings.isEmpty(p.imageUrl)}">—</span>
+      </td>
+
+      <td th:text="${p.name}">Chocolate</td>
+
+      <td class="right"
+          th:text="${#numbers.formatDecimal(p.price, 1, 'COMMA', 2, 'POINT')} + ' RSD'">0,00 RSD</td>
+
+      <td class="right" th:text="${p.quantity}">10</td>
+
+      <td th:text="${p.category != null ? p.category.name : '-'}">-</td>
+      <td th:text="${p.factory != null ? p.factory.name : '-'}">-</td>
+
+      <td class="right">
+        <div class="actions">
+          <a class="btn" th:href="@{/products/{id}(id=${p.id})}" th:text="#{common.view}">View</a>
+          <a class="btn" th:href="@{/products/{id}/edit(id=${p.id})}" th:text="#{common.edit}">Edit</a>
+
+          <form th:action="@{/products/{id}/delete(id=${p.id})}" method="post" style="margin:0;"
+                onsubmit="return confirm(this.getAttribute('data-confirm'))"
+                th:attr="data-confirm=#{confirm.deleteProduct}">
+            <button class="btn btn-danger" type="submit" th:text="#{common.delete}">Delete</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+
 </div>
-
-<script>
-  function setLang(lang) {
-    const url = new URL(window.location.href);
-    url.searchParams.set("lang", lang);
-    window.location.href = url.toString();
-  }
-</script>
-
-<h1 th:text="#{products.heading.list}">All products</h1>
-
-<p th:if="${session.loggedUser != null and session.loggedUser.role.name() == 'ADMIN'}">
-  <a th:href="@{/products/new}" th:text="#{products.addNew}">+ Add new product</a>
-</p>
-
-<div th:if="${#lists.isEmpty(products)}" th:text="#{products.empty}">
-  No products yet.
-</div>
-
-<table th:if="${!#lists.isEmpty(products)}" border="1" cellpadding="8" cellspacing="0">
-  <thead>
-  <tr>
-    <th th:text="#{common.id}">ID</th>
-    <th th:text="#{product.fields.imageUrl}">Image</th>
-    <th th:text="#{common.name}">Name</th>
-    <th th:text="#{product.fields.price}">Price</th>
-    <th th:text="#{product.fields.quantity}">Qty</th>
-    <th th:text="#{product.fields.category}">Category</th>
-    <th th:text="#{product.fields.factory}">Factory</th>
-  </tr>
-  </thead>
-
-  <tbody>
-  <tr th:each="p : ${products}">
-    <td th:text="${p.id}">1</td>
-
-    <td>
-      <img th:if="${p.imageUrl != null and !#strings.isEmpty(p.imageUrl)}"
-           th:src="@{${p.imageUrl}}"
-           alt="product image"
-           style="max-height:80px; max-width:120px;">
-      <span th:if="${p.imageUrl == null or #strings.isEmpty(p.imageUrl)}">—</span>
-    </td>
-
-    <td th:text="${p.name}">Dark Chocolate</td>
-    <td th:text="${p.price}">3.5</td>
-    <td th:text="${p.quantity}">10</td>
-    <td th:text="${p.category != null ? p.category.name : '-'}">Bars</td>
-    <td th:text="${p.factory != null ? p.factory.name : '-'}">Factory A</td>
-  </tr>
-  </tbody>
-</table>
-
-<p>
-  <a th:href="@{/}" th:text="#{common.homePage}">Home page</a>
-</p>
-
 </body>
 </html>
