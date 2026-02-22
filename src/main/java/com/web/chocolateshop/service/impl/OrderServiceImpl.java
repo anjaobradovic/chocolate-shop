@@ -13,6 +13,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -44,7 +45,6 @@ public class OrderServiceImpl implements OrderService {
         if (cart == null || cart.isEmpty())
             throw new IllegalArgumentException("Korpa je prazna.");
 
-        // max 10 bodova po kupovini
         if (pointsToUse < 0) pointsToUse = 0;
         if (pointsToUse > 10) pointsToUse = 10;
 
@@ -57,7 +57,6 @@ public class OrderServiceImpl implements OrderService {
 
         BigDecimal subtotal = BigDecimal.ZERO;
 
-        // 1) validacija proizvoda + pravljenje stavki + subtotal
         for (CartItem it : cart.getItems()) {
 
             if (it.getProduct() == null || it.getProduct().getId() == null) continue;
@@ -88,7 +87,6 @@ public class OrderServiceImpl implements OrderService {
         if (order.getItems().isEmpty())
             throw new IllegalArgumentException("Korpa nema validne stavke.");
 
-        // 2) loyalty kartica (ako postoji)
         LoyaltyCard card = loyaltyCardDao
                 .findByCustomerId(customer.getId())
                 .orElse(null);
@@ -96,7 +94,6 @@ public class OrderServiceImpl implements OrderService {
         int used = 0;
         int discountPercent = 0;
 
-        // 3) ako user želi koristiti bodove -> mora imati karticu i dovoljno bodova
         if (pointsToUse > 0) {
 
             if (card == null)
@@ -106,7 +103,7 @@ public class OrderServiceImpl implements OrderService {
                 throw new IllegalArgumentException("Nemaš dovoljno bodova.");
 
             used = pointsToUse;
-            discountPercent = used * 5; // 1 bod = 5%
+            discountPercent = used * 5;
         }
 
         BigDecimal multiplier = BigDecimal
@@ -117,12 +114,10 @@ public class OrderServiceImpl implements OrderService {
                 subtotal.multiply(multiplier)
                         .setScale(2, RoundingMode.HALF_UP);
 
-        // 4) earned points: 1 bod na svakih 5000 dinara potrošenih
         int earned = totalAfterDiscount
                 .divideToIntegralValue(BigDecimal.valueOf(5000))
                 .intValue();
 
-        // 5) snimi order polja (✅ uključujući points_earned)
         order.setSubtotal(subtotal.setScale(2, RoundingMode.HALF_UP));
         order.setDiscountPercent(discountPercent);
         order.setPointsUsed(used);
@@ -131,14 +126,12 @@ public class OrderServiceImpl implements OrderService {
 
         Order saved = orderDao.save(order);
 
-        // 6) smanji stock
         for (OrderItem oi : saved.getItems()) {
             Product p = oi.getProduct();
             p.setQuantity(p.getQuantity() - oi.getQuantity());
             productDao.save(p);
         }
 
-        // 7) loyalty update: oduzmi used + dodaj earned (samo ako kartica postoji)
         if (card != null) {
             card.setPoints(card.getPoints() - used + earned);
             loyaltyCardDao.save(card);
@@ -152,5 +145,15 @@ public class OrderServiceImpl implements OrderService {
     public Long checkoutFromCart(User customer, Cart cart, int pointsToUse) {
         Order o = checkout(customer, cart, pointsToUse);
         return (o == null) ? null : o.getId();
+    }
+
+    @Override
+    public List<Order> findForCustomer(Long customerId) {
+        return orderDao.findByCustomerIdOrderByCreatedAtDesc(customerId);
+    }
+
+    @Override
+    public Order findOneForCustomerWithItems(Long orderId, Long customerId) {
+        return orderDao.findByIdAndCustomerIdWithItems(orderId, customerId).orElse(null);
     }
 }

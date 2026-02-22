@@ -46,6 +46,6 @@ public class OrderController {
         }
 
         model.addAttribute("order", order);
-        return "orderView";
+        return "order-details";
     }
 }

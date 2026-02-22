@@ -35,7 +35,7 @@ public class Order {
     @Column(name = "points_used", nullable = false)
     private Integer pointsUsed = 0; // 0..10
 
-    // ✅ NOVO: bodovi koje je kupac zaradio ovom kupovinom
+    // bodovi koje je kupac zaradio ovom kupovinom
     @Column(name = "points_earned", nullable = false)
     private Integer pointsEarned = 0;
 

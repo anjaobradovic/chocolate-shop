@@ -4,12 +4,19 @@ import com.web.chocolateshop.model.Cart;
 import com.web.chocolateshop.model.Order;
 import com.web.chocolateshop.model.User;
 
+import java.util.List;
+
 public interface OrderService {
 
-    // vraća kreirani Order (korisno ako hoćeš dalje prikaz)
+
+    List<Order> findForCustomer(Long customerId);
+
+
+    Order findOneForCustomerWithItems(Long orderId, Long customerId);
+
+    // checkout
     Order checkout(User customer, Cart cart, int pointsToUse);
 
-    // vraća ID porudžbine (baš ono što CartController koristi za redirect)
     Long checkoutFromCart(User customer, Cart cart, int pointsToUse);
 
     Order findOne(Long id);
