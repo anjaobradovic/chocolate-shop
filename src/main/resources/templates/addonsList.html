@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title>Dodaci</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="wrap">
+    <h1>Dodaci</h1>
+
+    <div th:if="${success}" class="msg msg-ok" th:text="${success}"></div>
+    <div th:if="${error}" class="msg msg-err" th:text="${error}"></div>
+
+    <a class="btn btn-primary" th:href="@{/addons/new}">+ Novi dodatak</a>
+
+    <table class="table" style="margin-top:14px;">
+        <thead>
+        <tr>
+            <th>Naziv</th>
+            <th class="right">Cijena</th>
+            <th>Aktivan</th>
+            <th>Akcija</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${addons}">
+            <td th:text="${a.name}">Naziv</td>
+            <td class="right" th:text="${#numbers.formatDecimal(a.price,1,2) + ' RSD'}">0.00</td>
+            <td th:text="${a.active ? 'DA' : 'NE'}">DA</td>
+            <td>
+                <a class="btn" th:href="@{/addons/{id}/edit(id=${a.id})}">Izmijeni</a>
+                <form th:action="@{/addons/{id}/delete(id=${a.id})}" method="post" style="display:inline;">
+                    <button class="btn btn-danger" type="submit">Obriši</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

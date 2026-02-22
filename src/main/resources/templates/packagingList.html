@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title>Pakovanja</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="wrap">
+    <h1>Pakovanja</h1>
+
+    <div th:if="${success}" class="msg msg-ok" th:text="${success}"></div>
+    <div th:if="${error}" class="msg msg-err" th:text="${error}"></div>
+
+    <a class="btn btn-primary" th:href="@{/packaging/new}">+ Novo pakovanje</a>
+
+    <table class="table" style="margin-top:14px;">
+        <thead>
+        <tr>
+            <th>Naziv</th>
+            <th>Aktivno</th>
+            <th>Akcija</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="p : ${packagings}">
+            <td th:text="${p.name}">Naziv</td>
+            <td th:text="${p.active ? 'DA' : 'NE'}">DA</td>
+            <td>
+                <a class="btn" th:href="@{/packaging/{id}/edit(id=${p.id})}">Izmijeni</a>
+                <form th:action="@{/packaging/{id}/delete(id=${p.id})}" method="post" style="display:inline;">
+                    <button class="btn btn-danger" type="submit">Obriši</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

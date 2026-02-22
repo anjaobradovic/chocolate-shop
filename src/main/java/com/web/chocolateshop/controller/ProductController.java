@@ -1,11 +1,15 @@
 package com.web.chocolateshop.controller;
 
+import com.web.chocolateshop.config.SessionKeys;
 import com.web.chocolateshop.model.Product;
 import com.web.chocolateshop.model.User;
 import com.web.chocolateshop.model.enums.Role;
+import com.web.chocolateshop.service.AddonService;
 import com.web.chocolateshop.service.CategoryService;
 import com.web.chocolateshop.service.FactoryService;
+import com.web.chocolateshop.service.PackagingService;
 import com.web.chocolateshop.service.ProductService;
+import com.web.chocolateshop.service.SettingsService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -24,19 +28,31 @@ public class ProductController {
     private final CategoryService categoryService;
     private final FactoryService factoryService;
 
+    private final AddonService addonService;
+    private final PackagingService packagingService;
+    private final SettingsService settingsService;
+
     public ProductController(ProductService productService,
                              CategoryService categoryService,
-                             FactoryService factoryService) {
+                             FactoryService factoryService,
+                             AddonService addonService,
+                             PackagingService packagingService,
+                             SettingsService settingsService) {
+
         this.productService = productService;
         this.categoryService = categoryService;
         this.factoryService = factoryService;
+
+        this.addonService = addonService;
+        this.packagingService = packagingService;
+        this.settingsService = settingsService;
     }
 
     // ===============================
     // SESSION HELPERS
     // ===============================
     private User getLoggedUser(HttpSession session) {
-        Object o = session.getAttribute("loggedUser");
+        Object o = session.getAttribute(SessionKeys.LOGGED_USER);
         return (o instanceof User u) ? u : null;
     }
 
@@ -46,9 +62,7 @@ public class ProductController {
     }
 
     private void requireAdmin(HttpSession session) {
-        if (!isAdmin(session)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        }
+        if (!isAdmin(session)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
 
     private void putNavbar(Model model, HttpSession session) {
@@ -83,7 +97,6 @@ public class ProductController {
         model.addAttribute("factories", factoryService.findAll());
 
         putNavbar(model, session);
-
         return "productsForm";
     }
 
@@ -115,7 +128,6 @@ public class ProductController {
             model.addAttribute("factories", factoryService.findAll());
 
             putNavbar(model, session);
-
             return "productsForm";
         }
     }
@@ -124,10 +136,7 @@ public class ProductController {
     // EDIT FORM (ADMIN)
     // ===============================
     @GetMapping("/{id}/edit")
-    public String editForm(@PathVariable Long id,
-                           Model model,
-                           HttpSession session) {
-
+    public String editForm(@PathVariable Long id, Model model, HttpSession session) {
         requireAdmin(session);
 
         Product product = productService.getByIdWithCategoryAndFactory(id);
@@ -138,7 +147,6 @@ public class ProductController {
         model.addAttribute("factories", factoryService.findAll());
 
         putNavbar(model, session);
-
         return "productsForm";
     }
 
@@ -168,7 +176,7 @@ public class ProductController {
         } catch (RuntimeException ex) {
             model.addAttribute("error", ex.getMessage());
 
-            // bitno: zadržimo id da form action radi kako treba
+            // bitno: da form action radi i pri grešci
             product.setId(id);
             model.addAttribute("product", product);
 
@@ -176,7 +184,6 @@ public class ProductController {
             model.addAttribute("factories", factoryService.findAll());
 
             putNavbar(model, session);
-
             return "productsForm";
         }
     }
@@ -185,16 +192,12 @@ public class ProductController {
     // DELETE (ADMIN)
     // ===============================
     @PostMapping("/{id}/delete")
-    public String delete(@PathVariable Long id,
-                         HttpSession session,
-                         RedirectAttributes ra) {
-
+    public String delete(@PathVariable Long id, HttpSession session, RedirectAttributes ra) {
         requireAdmin(session);
 
         try {
             productService.deleteIfNotPurchased(id);
             ra.addFlashAttribute("successKey", "products.msg.deleted");
-
         } catch (RuntimeException ex) {
             ra.addFlashAttribute("errorKey", "products.msg.deleteDenied");
             ra.addFlashAttribute("error", ex.getMessage());
@@ -219,13 +222,15 @@ public class ProductController {
         model.addAttribute("product", product);
         model.addAttribute("today", LocalDate.now());
 
-        // flash poruke (ako ih koristiš direktno kao tekst)
-        // (ako koristiš successKey/errorKey + messages, ovo možeš i obrisati)
+
+        model.addAttribute("addons", addonService.findActive());
+        model.addAttribute("packagingOptions", packagingService.findActive());
+        model.addAttribute("personalizationBasePrice", settingsService.getPersonalizationBasePrice());
+
         if (success != null && !success.isBlank()) model.addAttribute("success", success);
         if (error != null && !error.isBlank()) model.addAttribute("error", error);
 
         putNavbar(model, session);
-
         return "productDetails";
     }
 }

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title>Pakovanje</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="wrap">
+    <a class="btn" th:href="@{/packaging}">← Nazad</a>
+
+    <h1 th:text="${packaging.id == null ? 'Novo pakovanje' : 'Izmijeni pakovanje'}">Pakovanje</h1>
+
+    <div th:if="${error}" class="msg msg-err" th:text="${error}"></div>
+
+    <form th:action="${packaging.id == null ? '/packaging' : '/packaging/' + packaging.id}" method="post">
+        <div class="row">
+            <label>Naziv</label>
+            <input type="text" name="name" th:value="${packaging.name}" required>
+        </div>
+
+        <div class="row">
+            <label>Aktivno</label>
+            <input type="checkbox" name="active" th:checked="${packaging.active}">
+        </div>
+
+        <button class="btn btn-primary" type="submit">Sačuvaj</button>
+    </form>
+</div>
+</body>
+</html>

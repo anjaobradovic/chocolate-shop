@@ -53,8 +53,14 @@
     <a class="btn" th:href="@{/locations/new}" th:text="#{index.admin.addLocation}">+ Location</a>
     <a class="btn" th:href="@{/factories/new}" th:text="#{index.admin.addFactory}">+ Factory</a>
     <a class="btn" th:href="@{/loyalty/admin/requests}" th:text="#{index.admin.loyaltyRequests}">Loyalty requests</a>
+    <!-- PERSONALIZACIJA (ADMIN) -->
+    <a class="btn" th:href="@{/addons}" th:text="#{index.admin.addons}">Addons</a>
+    <a class="btn" th:href="@{/packaging}" th:text="#{index.admin.packaging}">Packaging</a>
+    <a class="btn btn-primary" th:href="@{/admin/settings}" th:text="#{index.admin.personalizationSettings}">
+      Personalization settings
+    </a>
 
-    <!-- OVO JE SPECIFIKACIJA: definisanje akcije -->
+
     <a class="btn btn-primary" th:href="@{/admin/actions}" th:text="#{index.admin.defineDiscount}">Define discount</a>
 
     <a class="btn" th:href="@{/admin/users}" th:text="#{index.admin.users}">Users</a>

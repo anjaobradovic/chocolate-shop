@@ -68,6 +68,22 @@
       <tr th:each="it : ${order.items}">
         <td th:text="${it.product != null ? it.product.name : '(obrisan proizvod)'}">Naziv</td>
 
+        <td>
+          <div th:text="${it.product != null ? it.product.name : '(obrisan proizvod)'}">Naziv</div>
+
+          <div class="muted" th:if="${it.addonNames != null and !#strings.isEmpty(it.addonNames)}">
+            Dodaci: <b th:text="${it.addonNames}">-</b>
+          </div>
+
+          <div class="muted" th:if="${it.packagingName != null and !#strings.isEmpty(it.packagingName)}">
+            Pakovanje: <b th:text="${it.packagingName}">-</b>
+          </div>
+
+          <div class="muted" th:if="${it.personalMessage != null and !#strings.isEmpty(it.personalMessage)}">
+            Poruka: <i th:text="${it.personalMessage}">-</i>
+          </div>
+        </td>
+
         <td class="right"
             th:text="${#numbers.formatDecimal(it.unitPrice, 1, 2) + ' RSD'}">0.00 RSD</td>
 

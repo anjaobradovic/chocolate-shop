@@ -2,8 +2,6 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="sr">
 <head>
   <meta charset="UTF-8">
-
-  <!-- FIX: ne ubacujemo #{...} u ${...} -->
   <title th:text="${product != null ? product.name : #messages.msg('product.details.title')}">Proizvod</title>
 
   <link rel="stylesheet" th:href="@{/css/app.css}">
@@ -32,7 +30,7 @@
     .strike{opacity:.7;text-decoration:line-through;margin-left:8px;}
     .discountline{margin-top:6px;font-size:13px;opacity:.85;}
 
-    .forms{margin-top:14px;display:flex;flex-direction:column;gap:10px;}
+    .forms{margin-top:14px;display:flex;flex-direction:column;gap:12px;}
     .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
 
     .qty{
@@ -56,12 +54,15 @@
     .pd-desc h2{margin:0 0 10px;font-size:18px;}
     .pd-desc p{margin:0;line-height:1.6;}
     .sep{height:1px;background:rgba(0,0,0,.08);margin:16px 0;}
+
+    .mini-note{margin-top:10px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(0,0,0,.18);background:rgba(255,255,255,.6);}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+    @media (max-width: 900px){ .grid2{grid-template-columns:1fr;} }
   </style>
 </head>
 
 <body>
 
-<!-- NAVBAR (FIX: full syntax) -->
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
 <div class="pd-wrap">
@@ -75,7 +76,6 @@
     </div>
   </div>
 
-  <!-- FLASH -->
   <div th:if="${success}" class="msg-ok" th:text="${success}"></div>
   <div th:if="${error}" class="msg-err" th:text="${error}"></div>
 
@@ -85,12 +85,12 @@
 
   <div th:if="${product != null}" class="pd-grid">
 
-    <!-- LEFT: IMAGE -->
+    <!-- LEFT -->
     <div class="pd-card">
       <div class="pd-media">
         <img class="pd-img"
              th:if="${product.imageUrl != null and !#strings.isEmpty(product.imageUrl)}"
-             th:src="@{${product.imageUrl}}"
+             th:src="${product.imageUrl}"
              alt="img">
 
         <div th:if="${product.imageUrl == null or #strings.isEmpty(product.imageUrl)}"
@@ -101,7 +101,7 @@
       </div>
     </div>
 
-    <!-- RIGHT: DETAILS -->
+    <!-- RIGHT -->
     <div class="pd-card">
       <div class="pd-body">
 
@@ -154,7 +154,7 @@
         </div>
 
         <div class="forms">
-          <!-- ADD TO CART -->
+          <!-- NORMAL -->
           <form th:action="@{/cart/add}" method="post">
             <input type="hidden" name="productId" th:value="${product.id}">
             <input type="hidden" name="returnTo" th:value="@{/products/{id}(id=${product.id})}">
@@ -168,6 +168,112 @@
             </div>
           </form>
 
+          <!-- PERSONALIZACIJA -->
+          <form id="personalForm"
+                th:action="@{/cart/add-personalized}" method="post"
+                th:attr="data-base=${personalizationBasePrice}">
+            <input type="hidden" name="productId" th:value="${product.id}">
+
+            <div class="sep"></div>
+
+            <h2 style="margin:0 0 8px;" th:text="#{product.details.personalize.title}">
+              Personalizuj proizvod
+            </h2>
+
+            <div class="muted" style="margin-bottom:10px;">
+              <span th:text="#{product.details.personalize.base}">Osnovna cijena personalizacije:</span>
+              <b th:text="${#numbers.formatDecimal(personalizationBasePrice, 1, 2) + ' RSD'}">0.00 RSD</b>
+              <span th:text="#{product.details.personalize.plusAddons}">+ cijene dodataka</span>
+            </div>
+
+            <div class="grid2">
+              <!-- DODACI -->
+              <div>
+                <label class="muted" th:text="#{product.details.personalize.addons}">
+                  Dodaci (može više):
+                </label>
+
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+                  <label th:each="a : ${addons}" style="display:flex;gap:8px;align-items:center;">
+                    <input class="addonChk"
+                           type="checkbox"
+                           name="addonIds"
+                           th:value="${a.id}"
+                           th:attr="data-price=${a.price}">
+                    <span th:text="${a.name}">Dodatak</span>
+                    <span class="muted" th:text="|(+ ${#numbers.formatDecimal(a.price,1,2)} RSD)|">(+ 0.00 RSD)</span>
+                  </label>
+
+                  <div class="muted" th:if="${addons == null or #lists.isEmpty(addons)}"
+                       th:text="#{product.details.personalize.addons.empty}">
+                    Trenutno nema dodataka.
+                  </div>
+                </div>
+              </div>
+
+              <!-- PAKOVANJE -->
+              <div>
+                <label class="muted" th:text="#{product.details.personalize.packaging}">
+                  Pakovanje:
+                </label>
+
+                <select name="packagingId" class="qty" style="width:100%;min-width:220px;margin-top:8px;">
+                  <option value="" th:text="#{product.details.personalize.packaging.none}">
+                    -- bez pakovanja --
+                  </option>
+                  <option th:each="p : ${packagingOptions}"
+                          th:value="${p.id}"
+                          th:text="${p.name}">
+                  </option>
+                </select>
+
+                <div class="muted" style="margin-top:8px;"
+                     th:if="${packagingOptions == null or #lists.isEmpty(packagingOptions)}"
+                     th:text="#{product.details.personalize.packaging.empty}">
+                  Trenutno nema pakovanja.
+                </div>
+              </div>
+            </div>
+
+            <!-- PORUKA -->
+            <div style="margin-top:10px;">
+              <label class="muted" th:text="#{product.details.personalize.message}">
+                Personalizovana poruka (max 200):
+              </label>
+              <input class="qty" style="width:100%;" type="text" name="message" maxlength="200"
+                     th:placeholder="#{product.details.personalize.message.placeholder}"
+                     placeholder="Npr: Srećan rođendan!">
+            </div>
+
+            <!-- KOLIČINA personalizovanog -->
+            <div class="row" style="margin-top:10px;">
+              <label class="muted" th:text="#{product.details.personalize.qty}">Količina:</label>
+              <input id="personalQty" class="qty" type="number" name="qty" min="1" value="1">
+
+              <button class="btn btn-primary" type="submit" th:text="#{product.details.personalize.addBtn}">
+                Dodaj personalizovano
+              </button>
+            </div>
+
+            <!-- LIVE PRIKAZ CIJENE -->
+            <div class="mini-note">
+              <div class="muted" th:text="#{product.details.personalize.extraTitle}">
+                Dodatno za personalizaciju:
+              </div>
+
+              <div style="font-weight:800;font-size:16px;">
+                + <span id="extraPerUnit">0,00</span> RSD / kom
+              </div>
+
+              <div class="muted" style="margin-top:4px;">
+      <span th:text="#{product.details.personalize.extraTotal}">
+        Ukupno dodatno (za izabranu količinu):
+      </span>
+                <b><span id="extraTotal">0,00</span> RSD</b>
+              </div>
+            </div>
+
+          </form>
           <!-- WISHLIST -->
           <form th:action="@{/wishlist/add}" method="post">
             <input type="hidden" name="productId" th:value="${product.id}">
@@ -201,5 +307,39 @@
   </div>
 
 </div>
+
+<script>
+  (function(){
+    const form = document.getElementById("personalForm");
+    if(!form) return;
+
+    const base = parseFloat((form.dataset.base || "0").toString().replace(",", ".")) || 0;
+    const checks = Array.from(document.querySelectorAll(".addonChk"));
+    const qty = document.getElementById("personalQty");
+    const extraPerUnit = document.getElementById("extraPerUnit");
+    const extraTotal = document.getElementById("extraTotal");
+
+    function fmt(x){ return (Math.round(x * 100) / 100).toFixed(2).replace(".", ","); }
+
+    function calc(){
+      let addons = 0;
+      checks.forEach(ch => {
+        if(ch.checked){
+          const p = parseFloat((ch.dataset.price || "0").toString().replace(",", ".")) || 0;
+          addons += p;
+        }
+      });
+      const q = Math.max(parseInt(qty.value || "1", 10) || 1, 1);
+      const per = base + addons;
+      extraPerUnit.textContent = fmt(per);
+      extraTotal.textContent = fmt(per * q);
+    }
+
+    checks.forEach(ch => ch.addEventListener("change", calc));
+    qty.addEventListener("input", calc);
+    calc();
+  })();
+</script>
+
 </body>
 </html>

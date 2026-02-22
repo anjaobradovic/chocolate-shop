@@ -132,7 +132,7 @@ public class AuthController {
                 }
 
                 if (q >= 1) {
-                    cart.add(p, q);
+                    cart.addSimple(p, q);
                 }
             }
 
