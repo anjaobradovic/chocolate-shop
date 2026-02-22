@@ -1,7 +1,6 @@
 package com.web.chocolateshop.model;
 
 import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -15,7 +14,6 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // kupac porudžbine
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "customer_id", nullable = false)
     private User customer;
@@ -30,21 +28,24 @@ public class Order {
     private BigDecimal subtotal = BigDecimal.ZERO;
 
     @Column(name = "discount_percent", nullable = false)
-    private Integer discountPercent = 0; // 0..50
+    private Integer discountPercent = 0;
 
     @Column(name = "points_used", nullable = false)
-    private Integer pointsUsed = 0; // 0..10
+    private Integer pointsUsed = 0;
 
-    // bodovi koje je kupac zaradio ovom kupovinom
     @Column(name = "points_earned", nullable = false)
     private Integer pointsEarned = 0;
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal total = BigDecimal.ZERO;
 
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderSet> sets = new ArrayList<>();
+
     public Order() {}
 
     public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
     public User getCustomer() { return customer; }
     public void setCustomer(User customer) { this.customer = customer; }
@@ -69,4 +70,7 @@ public class Order {
 
     public BigDecimal getTotal() { return total; }
     public void setTotal(BigDecimal total) { this.total = total; }
+
+    public List<OrderSet> getSets() { return sets; }
+    public void setSets(List<OrderSet> sets) { this.sets = sets; }
 }

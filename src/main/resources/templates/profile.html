@@ -119,7 +119,13 @@
       <tr th:each="o : ${orders}">
         <td th:text="${o.id}">1</td>
         <td th:text="${#temporals.format(o.createdAt, 'dd.MM.yyyy HH:mm')}">22.02.2026 03:48</td>
-        <td class="right" th:text="${#numbers.formatDecimal(o.total, 1, 2) + ' RSD'}">0.00 RSD</td>
+
+        <!-- FIX: ovdje ide total od order-a, ne it.product -->
+        <td class="right"
+            th:text="${o.total != null ? (#numbers.formatDecimal(o.total, 1, 2) + ' RSD') : '0.00 RSD'}">
+          0.00 RSD
+        </td>
+
         <td class="right">
           <a class="btn" th:href="@{/profile/orders/{id}(id=${o.id})}" th:text="#{profile.orders.details}">Detalji</a>
         </td>
@@ -153,20 +159,40 @@
       <tbody>
       <tr th:each="it : ${wishlistItems}">
         <td>
-          <a th:href="@{/products/{id}(id=${it.product.id})}"
+          <!-- FIX: zaštita ako je product null -->
+          <a th:if="${it.product != null}"
+             th:href="@{/products/{id}(id=${it.product.id})}"
              th:text="${it.product.name}">Proizvod</a>
+
+          <span th:if="${it.product == null}" class="muted"
+                th:text="#{profile.wishlist.productMissing}">
+            Proizvod više nije dostupan
+          </span>
         </td>
 
-        <td class="right" th:text="${#numbers.formatDecimal(o.total, 1, 2) + ' RSD'}">0.00 RSD</td>
+        <td class="right">
+          <span th:if="${it.product != null}"
+                th:text="${#numbers.formatDecimal(it.product.getDiscountedPrice(today), 1, 2) + ' RSD'}">
+            0.00 RSD
+          </span>
+          <span th:if="${it.product == null}" class="muted">—</span>
+        </td>
 
         <td>
-          <span th:if="${it.product.quantity > 0}" th:text="#{profile.wishlist.status.available}">Dostupan</span>
-          <span th:if="${it.product.quantity <= 0}" class="err" th:text="#{profile.wishlist.status.soldOut}">Rasprodat</span>
+          <span th:if="${it.product != null and it.product.quantity > 0}"
+                th:text="#{profile.wishlist.status.available}">Dostupan</span>
+
+          <span th:if="${it.product != null and it.product.quantity <= 0}"
+                class="err"
+                th:text="#{profile.wishlist.status.soldOut}">Rasprodat</span>
+
+          <span th:if="${it.product == null}" class="muted">—</span>
         </td>
 
         <td class="right">
           <form th:action="@{/wishlist/remove}" method="post" style="margin:0;">
-            <input type="hidden" name="productId" th:value="${it.product.id}">
+            <!-- FIX: ako je product null, nemamo id -->
+            <input type="hidden" name="productId" th:if="${it.product != null}" th:value="${it.product.id}">
             <input type="hidden" name="returnTo" value="/profile">
             <button class="btn" type="submit" th:text="#{profile.wishlist.remove}">Ukloni</button>
           </form>

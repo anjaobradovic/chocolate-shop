@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{sets.templates.title}">Kreiraj set</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/lang.js}"></script>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="wrap">
+    <h1 th:text="#{sets.templates.heading}">Izaberi oblik kutije</h1>
+
+    <div th:if="${error}" class="err" th:text="${error}">Greška</div>
+
+    <div class="grid" th:if="${templates != null and !#lists.isEmpty(templates)}"
+         style="grid-template-columns: repeat(3, 1fr);">
+        <div class="card" th:each="t : ${templates}">
+            <div style="display:flex; justify-content:space-between; gap:10px;">
+                <b th:text="${t.name}">Set</b>
+                <span class="muted" th:text="|${t.rows}x${t.cols}|">4x3</span>
+            </div>
+
+            <div class="muted" style="margin-top:8px;">
+                <span th:text="#{sets.templates.basePrice}">Početna cijena</span>:
+                <b th:text="${#numbers.formatDecimal(t.basePrice,1,2) + ' RSD'}">0.00</b>
+            </div>
+
+            <div class="muted" style="margin-top:6px;">
+                <span th:text="#{sets.templates.slots}">Slotovi</span>:
+                <b th:text="${t.rows * t.cols}">12</b>
+            </div>
+
+            <form th:action="@{/sets/create}" method="post" style="margin-top:10px;">
+                <input type="hidden" name="templateId" th:value="${t.id}">
+                <button class="btn btn-primary" type="submit" th:text="#{sets.templates.create}">Kreiraj set</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="muted" th:if="${templates == null or #lists.isEmpty(templates)}"
+         th:text="#{index.products.empty}">
+        Nema šablona.
+    </div>
+</div>
+
+</body>
+</html>

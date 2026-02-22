@@ -11,10 +11,8 @@ import java.util.Optional;
 
 public interface OrderDao extends JpaRepository<Order, Long> {
 
-    // lista porudžbina u profilu
     List<Order> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
 
-    // detalji porudžbine + stavke + proizvodi (samo ako pripada customeru)
     @Query("""
         select distinct o
         from Order o
@@ -30,7 +28,6 @@ public interface OrderDao extends JpaRepository<Order, Long> {
             @Param("customerId") Long customerId
     );
 
-    // detalji porudžbine + stavke + proizvodi (ADMIN vidi sve)
     @Query("""
         select distinct o
         from Order o

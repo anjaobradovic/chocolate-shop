@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="#{sets.admin.title}">Šabloni setova</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/lang.js}"></script>
+</head>
+<body>
+
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+
+<div class="wrap">
+    <h1 th:text="#{sets.admin.heading}">Upravljanje šablonima</h1>
+
+    <div th:if="${success}" class="ok" th:text="${success}">OK</div>
+    <div th:if="${error}" class="err" th:text="${error}">ERR</div>
+
+    <a class="btn btn-primary" th:href="@{/admin/set-templates/new}" th:text="#{sets.admin.new}">+ Novi šablon</a>
+
+    <table class="table" style="margin-top:14px;">
+        <thead>
+        <tr>
+            <th th:text="#{common.name}">Naziv</th>
+            <th th:text="#{sets.admin.rows}">Redovi</th>
+            <th th:text="#{sets.admin.cols}">Kolone</th>
+            <th th:text="#{sets.admin.basePrice}">Početna</th>
+            <th th:text="#{sets.admin.active}">Aktivan</th>
+            <th th:text="#{common.actions}">Akcije</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${templates}">
+            <td th:text="${t.name}">Name</td>
+            <td th:text="${t.rows}">4</td>
+            <td th:text="${t.cols}">3</td>
+            <td th:text="${#numbers.formatDecimal(t.basePrice,1,2) + ' RSD'}">0.00</td>
+            <td th:text="${t.active ? 'DA' : 'NE'}">DA</td>
+            <td>
+                <a class="btn" th:href="@{/admin/set-templates/{id}/edit(id=${t.id})}" th:text="#{common.edit}">Edit</a>
+                <form th:action="@{/admin/set-templates/{id}/delete(id=${t.id})}" method="post" style="display:inline;">
+                    <button class="btn btn-danger" type="submit" th:text="#{common.delete}">Delete</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+</body>
+</html>

@@ -127,4 +127,14 @@ public class Cart implements Serializable {
         }
         return total.setScale(2, RoundingMode.HALF_UP);
     }
+
+    public void addSet(Long productSetId, String name, int rows, int cols, BigDecimal total) {
+        CartItem it = new CartItem(null, 1);
+        it.setProductSetId(productSetId);
+        it.setSetName(name);
+        it.setSetRows(rows);
+        it.setSetCols(cols);
+        it.setSetUnitPrice(total);
+        items.put(it.getLineId(), it);
+    }
 }

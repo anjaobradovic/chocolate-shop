@@ -46,6 +46,15 @@
     </div>
   </div>
 
+  <!-- CUSTOMER quick action: Create set -->
+  <div th:if="${isLoggedIn and !isAdmin}" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+    <a class="btn btn-primary"
+       th:href="@{/sets/templates}"
+       th:text="#{index.customer.createSet}">
+      Kreiraj set
+    </a>
+  </div>
+
   <!-- ADMIN quick actions -->
   <div th:if="${isAdmin}" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
     <a class="btn" th:href="@{/products/new}" th:text="#{index.admin.addProduct}">+ Add product</a>
@@ -59,6 +68,8 @@
     <a class="btn btn-primary" th:href="@{/admin/settings}" th:text="#{index.admin.personalizationSettings}">
       Personalization settings
     </a>
+    <a class="btn" th:href="@{/admin/set-templates}">Set templates</a>
+
 
 
     <a class="btn btn-primary" th:href="@{/admin/actions}" th:text="#{index.admin.defineDiscount}">Define discount</a>

@@ -9,7 +9,6 @@
 </head>
 <body>
 
-<!-- NAVBAR -->
 <header class="nav">
   <div class="nav-inner">
 
@@ -52,9 +51,12 @@
   <div class="card">
     <div class="muted">
       <span th:text="#{order.details.createdAt}">Kreirana:</span>
-      <b th:text="${#temporals.format(order.createdAt, 'dd.MM.yyyy HH:mm')}">22.02.2026 16:58</b>
+      <b th:text="${#temporals.format(order.createdAt, 'dd.MM.yyyy HH:mm')}">
+        22.02.2026 16:58
+      </b>
     </div>
 
+    <!-- PROIZVODI -->
     <table class="table" style="margin-top:14px;">
       <thead>
       <tr>
@@ -65,37 +67,96 @@
       </tr>
       </thead>
       <tbody>
+
       <tr th:each="it : ${order.items}">
-        <td th:text="${it.product != null ? it.product.name : '(obrisan proizvod)'}">Naziv</td>
-
         <td>
-          <div th:text="${it.product != null ? it.product.name : '(obrisan proizvod)'}">Naziv</div>
+          <div>
+            <b th:text="${it.product != null ? it.product.name : '(obrisan proizvod)'}">
+              Naziv
+            </b>
+          </div>
 
-          <div class="muted" th:if="${it.addonNames != null and !#strings.isEmpty(it.addonNames)}">
+          <div class="muted"
+               th:if="${it.addonNames != null and !#strings.isEmpty(it.addonNames)}">
             Dodaci: <b th:text="${it.addonNames}">-</b>
           </div>
 
-          <div class="muted" th:if="${it.packagingName != null and !#strings.isEmpty(it.packagingName)}">
+          <div class="muted"
+               th:if="${it.packagingName != null and !#strings.isEmpty(it.packagingName)}">
             Pakovanje: <b th:text="${it.packagingName}">-</b>
           </div>
 
-          <div class="muted" th:if="${it.personalMessage != null and !#strings.isEmpty(it.personalMessage)}">
+          <div class="muted"
+               th:if="${it.personalMessage != null and !#strings.isEmpty(it.personalMessage)}">
             Poruka: <i th:text="${it.personalMessage}">-</i>
           </div>
         </td>
 
         <td class="right"
-            th:text="${#numbers.formatDecimal(it.unitPrice, 1, 2) + ' RSD'}">0.00 RSD</td>
+            th:text="${#numbers.formatDecimal(it.unitPrice, 1, 2) + ' RSD'}">
+          0.00 RSD
+        </td>
 
         <td class="right" th:text="${it.quantity}">1</td>
 
         <td class="right"
-            th:text="${#numbers.formatDecimal(it.lineTotal, 1, 2) + ' RSD'}">0.00 RSD</td>
+            th:text="${#numbers.formatDecimal(it.lineTotal, 1, 2) + ' RSD'}">
+          0.00 RSD
+        </td>
       </tr>
+
       </tbody>
     </table>
 
-    <div style="margin-top:14px;">
+    <!-- SETOVI -->
+    <div th:if="${order.sets != null and !#lists.isEmpty(order.sets)}"
+         style="margin-top:20px;">
+
+      <h2>Setovi</h2>
+
+      <div th:each="s : ${order.sets}" class="card" style="margin-top:12px; padding:16px;">
+
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap;">
+          <div>
+            <b th:text="${s.templateName}">Naziv seta</b>
+            <div class="muted"
+                 th:text="|${s.rows} x ${s.cols}|">4 x 3</div>
+          </div>
+
+          <div>
+            <b th:text="${#numbers.formatDecimal(s.totalPrice, 1, 2) + ' RSD'}">
+              0.00 RSD
+            </b>
+          </div>
+        </div>
+
+        <div th:style="|display:grid; grid-template-columns: repeat(${s.cols}, 1fr); gap:10px; margin-top:14px;|">
+
+          <div th:each="slot : ${s.slots}"
+               class="card"
+               style="padding:10px; text-align:center;">
+
+            <div class="muted"
+                 th:text="|Slot ${slot.position + 1}|">Slot 1</div>
+
+            <div>
+              <b th:text="${slot.productName}">Proizvod</b>
+            </div>
+
+            <div class="muted"
+                 th:text="${#numbers.formatDecimal(slot.unitPrice, 1, 2) + ' RSD'}">
+              0.00 RSD
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SUMA -->
+    <div style="margin-top:20px;">
       <div>
         <span th:text="#{order.details.subtotal}">Subtotal:</span>
         <b th:text="${#numbers.formatDecimal(order.subtotal, 1, 2)}">0.00</b>
@@ -113,6 +174,7 @@
         <b th:text="${#numbers.formatDecimal(order.total, 1, 2)}">0.00</b>
       </div>
     </div>
+
   </div>
 
 </div>

@@ -38,7 +38,6 @@
 
 <body>
 
-<!-- NAVBAR -->
 <div th:replace="~{fragments/navbar :: navbar}"></div>
 
 <div class="wrap">
@@ -53,10 +52,12 @@
   <div th:if="${success}" class="msg msg-ok" th:text="${success}">OK</div>
   <div th:if="${error}" class="msg msg-err" th:text="${error}">ERR</div>
 
+  <!-- Prazna korpa -->
   <div th:if="${cart == null or cart.empty}" class="card muted" th:text="#{cart.empty}">
     Korpa je prazna.
   </div>
 
+  <!-- Korpa sa stavkama -->
   <div th:if="${cart != null and !cart.empty}" class="card"
        th:attr="data-grand=${grandTotal},
                 data-has-card=${hasCard},
@@ -81,26 +82,51 @@
 
         <!-- Slika -->
         <td>
+          <!-- PRODUCT image -->
           <img th:if="${it.product != null and it.product.imageUrl != null and !#strings.isEmpty(it.product.imageUrl)}"
                th:src="${it.product.imageUrl}" alt="img"/>
-          <span th:if="${it.product == null or it.product.imageUrl == null or #strings.isEmpty(it.product.imageUrl)}"
-                th:text="#{cart.noImage}">—</span>
+
+          <!-- SET default image -->
+          <img th:if="${it.product == null and it.setItem}"
+               src="https://cdn11.bigcommerce.com/s-oyt6pom1dt/images/stencil/1280x1280/products/3381/5591/30pc-chocolate-assortment__18957.1725018589.jpg?c=1"
+               alt="set"/>
+
+          <!-- fallback ako PRODUCT nema sliku -->
+          <span th:if="${it.product != null and (it.product.imageUrl == null or #strings.isEmpty(it.product.imageUrl))}"
+                class="muted" th:text="#{cart.noImage}">—</span>
         </td>
 
         <!-- Naziv -->
         <td>
-          <a th:if="${it.product != null}"
-             th:href="@{/products/{id}(id=${it.product.id})}"
-             th:text="${it.product.name}"
-             style="font-weight:700; text-decoration:none;">Name</a>
+          <!-- PRODUCT -->
+          <div th:if="${it.product != null}">
+            <a th:href="@{/products/{id}(id=${it.product.id})}"
+               th:text="${it.product.name}"
+               style="font-weight:700; text-decoration:none;">Name</a>
 
-          <span th:if="${it.product == null}" class="muted" th:text="#{cart.productUnavailable}">
-            Proizvod nije dostupan
-          </span>
+            <div class="muted" th:if="${it.product.isDiscountActive(today)}">
+              <span th:text="#{cart.discount}">Popust</span>:
+              <b><span th:text="${it.product.discountPercent}"></span>%</b>
+            </div>
+          </div>
 
-          <div class="muted" th:if="${it.product != null and it.product.isDiscountActive(today)}">
-            <span th:text="#{cart.discount}">Popust</span>:
-            <b><span th:text="${it.product.discountPercent}"></span>%</b>
+          <!-- SET -->
+          <div th:if="${it.product == null and it.setItem}">
+            <span style="font-weight:700;"
+                  th:text="${(it.setName != null and !#strings.isEmpty(it.setName)) ? it.setName : 'Set'}">
+              Set
+            </span>
+            <div class="muted" th:text="#{cart.set.note}">Personalizovani set</div>
+
+            <!-- opciono: mali opis -->
+            <div class="muted" th:if="${it.setRows != null and it.setCols != null}">
+              <span th:text="${it.setRows}">0</span>x<span th:text="${it.setCols}">0</span>
+            </div>
+          </div>
+
+          <!-- Ako se ikad desi da je product null a nije set -->
+          <div th:if="${it.product == null and !it.setItem}">
+            <span class="muted" th:text="#{cart.productUnavailable}">Proizvod nije dostupan</span>
           </div>
         </td>
 
@@ -110,27 +136,31 @@
         <!-- Fabrika -->
         <td th:text="${it.product != null and it.product.factory != null ? it.product.factory.name : '-'}">-</td>
 
-        <!-- Jedinična cijena -->
+        <!-- Jedinična cijena (radi i za product i za set) -->
         <td class="right"
-            th:text="${#numbers.formatDecimal(it.getUnitPrice(today), 1, 'COMMA', 2, 'POINT') + ' RSD'}">0,00 RSD</td>
+            th:text="${#numbers.formatDecimal(it.getUnitPrice(today), 1, 'COMMA', 2, 'POINT') + ' RSD'}">
+          0,00 RSD
+        </td>
 
         <!-- Update količine -->
         <td>
           <form th:action="@{/cart/update}" method="post" style="display:flex; gap:8px; align-items:center; margin:0;">
-            <input type="hidden" name="productId" th:value="${it.product != null ? it.product.id : it.productId}">
+            <input type="hidden" name="lineId" th:value="${it.lineId}">
             <input type="number" name="qty" min="1" th:value="${it.quantity}">
             <button class="btn" type="submit" th:text="#{cart.save}">Snimi</button>
           </form>
         </td>
 
-        <!-- Ukupno -->
+        <!-- Ukupno (radi i za product i za set) -->
         <td class="right"
-            th:text="${#numbers.formatDecimal(it.getTotal(today), 1, 'COMMA', 2, 'POINT') + ' RSD'}">0,00 RSD</td>
+            th:text="${#numbers.formatDecimal(it.getTotal(today), 1, 'COMMA', 2, 'POINT') + ' RSD'}">
+          0,00 RSD
+        </td>
 
         <!-- Remove -->
         <td>
           <form th:action="@{/cart/remove}" method="post" style="margin:0;">
-            <input type="hidden" name="productId" th:value="${it.product != null ? it.product.id : it.productId}">
+            <input type="hidden" name="lineId" th:value="${it.lineId}">
             <button class="btn btn-danger" type="submit" th:text="#{cart.remove}">Obriši</button>
           </form>
         </td>
@@ -145,7 +175,9 @@
         <div class="total">
           <span th:text="#{cart.grandTotal}">Ukupno</span>:
           <span id="grandTotalText"
-                th:text="${#numbers.formatDecimal(grandTotal, 1, 'COMMA', 2, 'POINT') + ' RSD'}">0,00 RSD</span>
+                th:text="${#numbers.formatDecimal(grandTotal, 1, 'COMMA', 2, 'POINT') + ' RSD'}">
+            0,00 RSD
+          </span>
         </div>
 
         <div id="appliedBox" class="note" style="margin-top:10px; display:none;">
@@ -180,14 +212,10 @@
                  th:disabled="${!isLoggedIn or !hasCard}">
 
           <button class="btn" type="button" id="applyBtn" th:disabled="${!isLoggedIn}"
-                  th:text="#{cart.apply}">
-            Primijeni
-          </button>
+                  th:text="#{cart.apply}">Primijeni</button>
 
           <button class="btn btn-primary" type="submit" th:disabled="${!isLoggedIn}"
-                  th:text="#{cart.checkout}">
-            Kupi sve iz korpe
-          </button>
+                  th:text="#{cart.checkout}">Kupi sve iz korpe</button>
 
           <span th:if="${!isLoggedIn}" class="muted" th:text="#{cart.loginToBuy}">
             (Prijavi se da bi kupila.)
@@ -232,7 +260,6 @@
     const appliedDiscount = document.getElementById("appliedDiscount");
     const appliedTotal = document.getElementById("appliedTotal");
 
-    // i18n poruke (iz HTML-a, ne diramo backend)
     const MSG_NO_CARD = "[[#{cart.js.noCard}]]";
     const MSG_RANGE = "[[#{cart.js.range}]]";
     const MSG_NOT_ENOUGH = "[[#{cart.js.notEnough}]]";
@@ -262,7 +289,6 @@
         if (requested < 0 || requested > 10) return warn(MSG_RANGE);
         if (requested > cardPoints) return warn(MSG_NOT_ENOUGH + " " + cardPoints + ".");
 
-        // 1 bod = 5% (max 10 bodova => max 50%)
         const discountPercent = requested * 5;
         const newTotal = grand * (1 - discountPercent / 100);
 

@@ -13,13 +13,18 @@ public class CartItem implements Serializable {
     private Product product;
     private int quantity;
 
-    // personalizacija (snapshot u trenutku dodavanja)
-    private String addonsText;           // npr "Lešnik, Karamela"
-    private String packagingText;        // npr "Poklon kutija"
-    private String personalMessage;      // slobodan tekst
+    private Long productSetId;
+    private String setName;
+    private Integer setRows;
+    private Integer setCols;
+    private BigDecimal setUnitPrice = BigDecimal.ZERO;
 
-    private BigDecimal personalizationBase = BigDecimal.ZERO; // admin-defined (base fee po komadu)
-    private BigDecimal addonsTotal = BigDecimal.ZERO;         // suma cijena dodataka po komadu
+    private String addonsText;
+    private String packagingText;
+    private String personalMessage;
+
+    private BigDecimal personalizationBase = BigDecimal.ZERO;
+    private BigDecimal addonsTotal = BigDecimal.ZERO;
 
     public CartItem() {}
 
@@ -28,13 +33,11 @@ public class CartItem implements Serializable {
         this.quantity = Math.max(1, quantity);
     }
 
-    // ========= ID =========
     public String getLineId() { return lineId; }
     public void setLineId(String lineId) {
         if (lineId != null && !lineId.isBlank()) this.lineId = lineId.trim();
     }
 
-    // ========= product/qty =========
     public Product getProduct() { return product; }
     public void setProduct(Product product) { this.product = product; }
 
@@ -43,7 +46,23 @@ public class CartItem implements Serializable {
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = Math.max(1, quantity); }
 
-    // ========= personalizacija (tvoja imena) =========
+    public Long getProductSetId() { return productSetId; }
+    public void setProductSetId(Long productSetId) { this.productSetId = productSetId; }
+
+    public boolean isSetItem() { return productSetId != null; }
+
+    public String getSetName() { return setName; }
+    public void setSetName(String setName) { this.setName = norm(setName, 120); }
+
+    public Integer getSetRows() { return setRows; }
+    public void setSetRows(Integer setRows) { this.setRows = setRows; }
+
+    public Integer getSetCols() { return setCols; }
+    public void setSetCols(Integer setCols) { this.setCols = setCols; }
+
+    public BigDecimal getSetUnitPrice() { return setUnitPrice; }
+    public void setSetUnitPrice(BigDecimal setUnitPrice) { this.setUnitPrice = scale2(setUnitPrice); }
+
     public String getAddonsText() { return addonsText; }
     public void setAddonsText(String addonsText) { this.addonsText = norm(addonsText, 500); }
 
@@ -63,23 +82,14 @@ public class CartItem implements Serializable {
         this.addonsTotal = scale2(addonsTotal);
     }
 
-    // ========= ALIAS GETTERS (da OrderServiceImpl radi bez greške) =========
-    // OrderServiceImpl traži getPersonalizationFee()
-    public BigDecimal getPersonalizationFee() {
-        return getPersonalizationBase();
-    }
-    public void setPersonalizationFee(BigDecimal fee) {
-        setPersonalizationBase(fee);
-    }
+    public BigDecimal getPersonalizationFee() { return getPersonalizationBase(); }
+    public void setPersonalizationFee(BigDecimal fee) { setPersonalizationBase(fee); }
 
-    // OrderItem očekuje "names"
     public String getAddonNames() { return getAddonsText(); }
     public void setAddonNames(String addonNames) { setAddonsText(addonNames); }
 
     public String getPackagingName() { return getPackagingText(); }
     public void setPackagingName(String packagingName) { setPackagingText(packagingName); }
-
-    // (ovo već postoji kao getPersonalMessage)
 
     public boolean isPersonalized() {
         return (addonsText != null && !addonsText.isBlank())
@@ -89,7 +99,6 @@ public class CartItem implements Serializable {
                 || scale2(addonsTotal).compareTo(BigDecimal.ZERO) > 0;
     }
 
-    // ========= price helpers =========
     private static BigDecimal scale2(BigDecimal x) {
         if (x == null) x = BigDecimal.ZERO;
         return x.setScale(2, RoundingMode.HALF_UP);
@@ -103,24 +112,24 @@ public class CartItem implements Serializable {
         return s;
     }
 
-    // base cijena (sa popustom)
     public BigDecimal getBaseUnit(LocalDate today) {
+        if (isSetItem()) return scale2(setUnitPrice);
         if (product == null) return scale2(BigDecimal.ZERO);
         return scale2(product.getDiscountedPrice(today));
     }
 
-    // extras po komadu
     public BigDecimal getExtraUnit() {
+        if (isSetItem()) return scale2(BigDecimal.ZERO);
         return scale2(scale2(personalizationBase).add(scale2(addonsTotal)));
     }
 
-    // ✅ final unit price (proizvod + personalizacija)
     public BigDecimal getUnitPrice(LocalDate today) {
+        if (isSetItem()) return scale2(setUnitPrice);
         return scale2(getBaseUnit(today).add(getExtraUnit()));
     }
 
-    // ✅ final total
     public BigDecimal getTotal(LocalDate today) {
+        if (isSetItem()) return scale2(scale2(setUnitPrice).multiply(BigDecimal.valueOf(quantity)));
         return scale2(getUnitPrice(today).multiply(BigDecimal.valueOf(quantity)));
     }
 }

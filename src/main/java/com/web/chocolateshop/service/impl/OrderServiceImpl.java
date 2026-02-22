@@ -3,6 +3,7 @@ package com.web.chocolateshop.service.impl;
 import com.web.chocolateshop.dao.LoyaltyCardDao;
 import com.web.chocolateshop.dao.OrderDao;
 import com.web.chocolateshop.dao.ProductDao;
+import com.web.chocolateshop.dao.ProductSetDao;
 import com.web.chocolateshop.model.*;
 import com.web.chocolateshop.service.OrderService;
 import jakarta.transaction.Transactional;
@@ -21,13 +22,16 @@ public class OrderServiceImpl implements OrderService {
     private final OrderDao orderDao;
     private final ProductDao productDao;
     private final LoyaltyCardDao loyaltyCardDao;
+    private final ProductSetDao productSetDao;
 
     public OrderServiceImpl(OrderDao orderDao,
                             ProductDao productDao,
-                            LoyaltyCardDao loyaltyCardDao) {
+                            LoyaltyCardDao loyaltyCardDao,
+                            ProductSetDao productSetDao) {
         this.orderDao = orderDao;
         this.productDao = productDao;
         this.loyaltyCardDao = loyaltyCardDao;
+        this.productSetDao = productSetDao;
     }
 
     @Override
@@ -65,11 +69,75 @@ public class OrderServiceImpl implements OrderService {
         order.setCustomer(customer);
         order.setCreatedAt(LocalDateTime.now());
         order.setItems(new ArrayList<>());
+        order.setSets(new ArrayList<>());
 
         BigDecimal subtotal = BigDecimal.ZERO;
 
         for (CartItem it : cart.getItems()) {
-            if (it == null || it.getProductId() == null) continue;
+            if (it == null) continue;
+
+            if (it.isSetItem()) {
+                if (productSetDao == null) throw new IllegalArgumentException("Setovi nisu podržani (ProductSetDao missing).");
+
+                ProductSet ps = productSetDao.findByIdFull(it.getProductSetId()).orElse(null);
+                if (ps == null) throw new IllegalArgumentException("Set ne postoji.");
+
+                if (ps.getCustomer() == null || ps.getCustomer().getId() != customer.getId())
+                    throw new IllegalArgumentException("Nemaš pravo na ovaj set.");
+
+                if (ps.getStatus() != ProductSet.Status.READY)
+                    throw new IllegalArgumentException("Set nije spreman za kupovinu.");
+
+                if (ps.getSlots() == null || ps.getSlots().isEmpty())
+                    throw new IllegalArgumentException("Set nema slotove.");
+
+                for (ProductSetSlot s : ps.getSlots()) {
+                    if (s.getProduct() == null) throw new IllegalArgumentException("Set nije kompletiran.");
+                    Product pslot = productDao.findById(s.getProduct().getId())
+                            .orElseThrow(() -> new IllegalArgumentException("Proizvod ne postoji."));
+                    if (pslot.getQuantity() < 1)
+                        throw new IllegalArgumentException("Nema na stanju: " + pslot.getName());
+                }
+
+                OrderSet os = new OrderSet();
+                os.setOrder(order);
+                os.setTemplateName(ps.getTemplate().getName());
+                os.setRows(ps.getTemplate().getRows());
+                os.setCols(ps.getTemplate().getCols());
+                os.setBasePrice(s2(ps.getTemplate().getBasePrice()));
+                os.setTotalPrice(s2(ps.getTotalPrice()));
+                os.setSlots(new ArrayList<>());
+
+                for (ProductSetSlot s : ps.getSlots()) {
+                    Product pslot = productDao.findById(s.getProduct().getId())
+                            .orElseThrow(() -> new IllegalArgumentException("Proizvod ne postoji."));
+
+                    OrderSetSlot oss = new OrderSetSlot();
+                    oss.setOrderSet(os);
+                    oss.setPosition(s.getPosition());
+                    oss.setProductName(pslot.getName());
+                    oss.setUnitPrice(s2(pslot.getDiscountedPrice(today)));
+
+                    os.getSlots().add(oss);
+                }
+
+                order.getSets().add(os);
+                subtotal = subtotal.add(s2(os.getTotalPrice()));
+
+                for (ProductSetSlot s : ps.getSlots()) {
+                    Product pslot = productDao.findById(s.getProduct().getId())
+                            .orElseThrow(() -> new IllegalArgumentException("Proizvod ne postoji."));
+                    pslot.setQuantity(pslot.getQuantity() - 1);
+                    productDao.save(pslot);
+                }
+
+                ps.setStatus(ProductSet.Status.ORDERED);
+                productSetDao.save(ps);
+
+                continue;
+            }
+
+            if (it.getProductId() == null) continue;
 
             Product p = productDao.findById(it.getProductId())
                     .orElseThrow(() -> new IllegalArgumentException("Proizvod ne postoji."));
@@ -80,15 +148,12 @@ public class OrderServiceImpl implements OrderService {
                 throw new IllegalArgumentException("Nema dovoljno na stanju za: " + p.getName());
             }
 
-            // ✅ cijena proizvoda (sa popustom)
             BigDecimal unit = s2(p.getDiscountedPrice(today));
 
-            // ✅ personalizacija po 1 komadu
-            BigDecimal personalizationFee = s2(nz(it.getPersonalizationFee())); // base fee
-            BigDecimal addonsTotal = s2(nz(it.getAddonsTotal()));               // suma dodataka
+            BigDecimal personalizationFee = s2(nz(it.getPersonalizationFee()));
+            BigDecimal addonsTotal = s2(nz(it.getAddonsTotal()));
 
             BigDecimal perUnitFinal = s2(unit.add(personalizationFee).add(addonsTotal));
-
             BigDecimal line = s2(perUnitFinal.multiply(BigDecimal.valueOf(qty)));
 
             OrderItem oi = new OrderItem();
@@ -98,7 +163,6 @@ public class OrderServiceImpl implements OrderService {
 
             oi.setUnitPrice(unit);
 
-            // ✅ upiši personalizaciju u order item (za prikaz kasnije)
             oi.setAddonNames(it.getAddonNames());
             oi.setPackagingName(it.getPackagingName());
             oi.setPersonalMessage(it.getPersonalMessage());
@@ -111,7 +175,7 @@ public class OrderServiceImpl implements OrderService {
             subtotal = subtotal.add(line);
         }
 
-        if (order.getItems().isEmpty())
+        if (order.getItems().isEmpty() && (order.getSets() == null || order.getSets().isEmpty()))
             throw new IllegalArgumentException("Korpa nema validne stavke.");
 
         LoyaltyCard card = loyaltyCardDao.findByCustomerId(customer.getId()).orElse(null);
@@ -124,7 +188,7 @@ public class OrderServiceImpl implements OrderService {
             if (card.getPoints() < pointsToUse) throw new IllegalArgumentException("Nemaš dovoljno bodova.");
 
             used = pointsToUse;
-            discountPercent = used * 5; // 1 bod = 5%
+            discountPercent = used * 5;
         }
 
         BigDecimal multiplier = BigDecimal
@@ -145,14 +209,12 @@ public class OrderServiceImpl implements OrderService {
 
         Order saved = orderDao.save(order);
 
-        // smanji zalihe
         for (OrderItem oi : saved.getItems()) {
             Product p = oi.getProduct();
             p.setQuantity(p.getQuantity() - oi.getQuantity());
             productDao.save(p);
         }
 
-        // loyalty update
         if (card != null) {
             card.setPoints(card.getPoints() - used + earned);
             loyaltyCardDao.save(card);
