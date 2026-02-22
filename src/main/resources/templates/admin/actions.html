@@ -34,13 +34,17 @@
 
     <a class="btn" th:href="@{/}" th:text="#{admin.actions.back}">← Nazad</a>
 
-    <!-- FLASH -->
+
     <div th:if="${param.saved}" class="msg ok" th:text="#{admin.actions.msg.saved}">Sačuvano ✅</div>
     <div th:if="${param.cleared}" class="msg ok" th:text="#{admin.actions.msg.cleared}">Uklonjeno ✅</div>
     <div th:if="${param.badPercent}" class="msg err" th:text="#{admin.actions.msg.badPercent}">Loš procenat.</div>
     <div th:if="${param.badDate}" class="msg err" th:text="#{admin.actions.msg.badDate}">Loš datum.</div>
 
-    <form th:action="@{/admin/actions}" method="post" style="margin-top:12px;">
+    <!-- AJAX poruke (bez reload-a) -->
+    <div id="liveMsg" class="msg" style="display:none;"></div>
+
+    <!-- SET akcije: submit presreće JS -->
+    <form id="setActionForm" th:action="@{/admin/actions/set}" method="post" style="margin-top:12px;">
         <div>
             <label th:text="#{admin.actions.form.product}">Proizvod</label>
             <select name="productId" required>
@@ -78,20 +82,170 @@
         </thead>
 
         <tbody>
-        <tr th:each="p : ${products}" th:if="${p.isDiscountActive(today)}">
+        <tr th:each="p : ${products}"
+            th:if="${p.isDiscountActive(today)}"
+            th:attr="data-product-id=${p.id}">
             <td th:text="${p.name}">Proizvod</td>
-            <td><span class="badge" th:text="${p.discountPercent + '%'}">10%</span></td>
-            <td th:text="${p.discountUntil}">2026-02-22</td>
+            <td><span class="badge discountPercent" th:text="${p.discountPercent + '%'}">10%</span></td>
+            <td class="discountUntil" th:text="${p.discountUntil}">2026-02-22</td>
             <td>
-                <form th:action="@{/admin/actions/clear}" method="post" style="margin:0;">
-                    <input type="hidden" name="productId" th:value="${p.id}" />
-                    <button class="btn" type="submit" th:text="#{admin.actions.table.clear}">Ukloni</button>
-                </form>
+                <button class="btn clearBtn" type="button" th:attr="data-product-id=${p.id}"
+                        th:text="#{admin.actions.table.clear}">
+                    Ukloni
+                </button>
             </td>
         </tr>
         </tbody>
     </table>
 
 </div>
+
+<script th:inline="javascript">
+    console.log("ADMIN ACTIONS JS LOADED");
+
+    const i18n = {
+        saved: /*[[#{admin.actions.msg.saved}]]*/ 'Sačuvano ✅',
+        cleared: /*[[#{admin.actions.msg.cleared}]]*/ 'Uklonjeno ✅',
+        badPercent: /*[[#{admin.actions.msg.badPercent}]]*/ 'Loš procenat.',
+        badDate: /*[[#{admin.actions.msg.badDate}]]*/ 'Loš datum.',
+        forbidden: 'Forbidden',
+        netErr: 'Network error'
+    };
+
+    const liveMsg = document.getElementById('liveMsg');
+
+    function showMsg(type, text) {
+        liveMsg.style.display = 'block';
+        liveMsg.classList.remove('ok', 'err');
+        liveMsg.classList.add(type === 'ok' ? 'ok' : 'err');
+        liveMsg.textContent = text;
+    }
+
+    function removeRow(productId) {
+        const row = document.querySelector('tr[data-product-id="' + productId + '"]');
+        if (row) row.remove();
+    }
+
+    function upsertRow(productId, percent, until) {
+        // Ako red postoji -> update
+        let row = document.querySelector('tr[data-product-id="' + productId + '"]');
+        if (row) {
+            const pct = row.querySelector('.discountPercent');
+            const dt = row.querySelector('.discountUntil');
+            if (pct) pct.textContent = percent + '%';
+            if (dt) dt.textContent = until;
+            return;
+        }
+
+        const tbody = document.querySelector('table tbody');
+        if (!tbody) return;
+
+        const sel = document.querySelector('select[name="productId"]');
+        let name = '#' + productId;
+        if (sel) {
+            const opt = sel.querySelector('option[value="' + productId + '"]');
+            if (opt) name = opt.textContent;
+        }
+
+        let clearText = 'Ukloni';
+        const anyClearBtn = document.querySelector('.clearBtn');
+        if (anyClearBtn && anyClearBtn.textContent) {
+            clearText = anyClearBtn.textContent.trim();
+        }
+
+        row = document.createElement('tr');
+        row.setAttribute('data-product-id', productId);
+
+        row.innerHTML =
+            '<td>' + name + '</td>' +
+            '<td><span class="badge discountPercent">' + percent + '%</span></td>' +
+            '<td class="discountUntil">' + until + '</td>' +
+            '<td>' +
+            '  <button class="btn clearBtn" type="button" data-product-id="' + productId + '">' +
+            clearText +
+            '  </button>' +
+            '</td>';
+
+        tbody.appendChild(row);
+    }
+
+    // SET akcije: fetch POST /admin/actions/set
+    const setForm = document.getElementById('setActionForm');
+    if (setForm) {
+        setForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const form = e.currentTarget;
+            const fd = new FormData(form);
+
+            try {
+                const res = await fetch(form.action, {
+                    method: 'POST',
+                    body: fd
+                });
+
+                if (res.status === 403) {
+                    showMsg('err', i18n.forbidden);
+                    return;
+                }
+
+                const data = await res.json();
+
+                if (!res.ok || !data.ok) {
+                    const key = data.error || 'badDate';
+                    showMsg('err', i18n[key] || 'Greška');
+                    return;
+                }
+
+                upsertRow(data.productId, data.discountPercent, data.discountUntil);
+                showMsg('ok', i18n.saved);
+
+                // opcionalno: reset percent
+                const percentInput = form.querySelector('input[name="percent"]');
+                if (percentInput) percentInput.value = '';
+            } catch (err) {
+                showMsg('err', i18n.netErr);
+            }
+        });
+    }
+
+    // CLEAR akcije: fetch POST /admin/actions/clear
+    // Delegacija eventa da radi i za dinamički dodate redove
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.clearBtn');
+        if (!btn) return;
+
+        const productId = btn.getAttribute('data-product-id');
+        if (!productId) return;
+
+        const fd = new FormData();
+        fd.append('productId', productId);
+
+        try {
+            const res = await fetch('/admin/actions/clear', {
+                method: 'POST',
+                body: fd
+            });
+
+            if (res.status === 403) {
+                showMsg('err', i18n.forbidden);
+                return;
+            }
+
+            const data = await res.json();
+
+            if (!res.ok || !data.ok) {
+                showMsg('err', 'Greška');
+                return;
+            }
+
+            removeRow(data.productId);
+            showMsg('ok', i18n.cleared);
+        } catch (err) {
+            showMsg('err', i18n.netErr);
+        }
+    });
+</script>
+
 </body>
 </html>
